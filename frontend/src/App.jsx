@@ -12,6 +12,8 @@ import RecoverPage from './pages/RecoverPage';
 import VerifyRecoveryPage from './pages/VerifyRecoveryPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
+import RecuerdosPage from './pages/RecuerdosPage';
+import { RecuerdosProvider } from './context/RecuerdosContext';
 
 // Componente para proteger rutas privadas
 const PrivateRoute = ({ children }) => {
@@ -47,22 +49,25 @@ function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <Routes>
-          {/* Rutas Públicas (no autenticadas) */}
-          <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
-          <Route path="/registro" element={<PublicRoute><RegisterPage /></PublicRoute>} />
-          <Route path="/verificar-cuenta" element={<PublicRoute><VerifyAccountPage /></PublicRoute>} />
-          <Route path="/verificar-2fa" element={<PublicRoute><Verify2FAPage /></PublicRoute>} />
-          <Route path="/recuperar" element={<PublicRoute><RecoverPage /></PublicRoute>} />
-          <Route path="/verificar-recuperacion" element={<PublicRoute><VerifyRecoveryPage /></PublicRoute>} />
-          <Route path="/resetear-contrasena" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
+        <RecuerdosProvider> 
+          <Routes>
+            {/* Rutas Públicas */}
+            <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+            <Route path="/registro" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+            <Route path="/verificar-cuenta" element={<PublicRoute><VerifyAccountPage /></PublicRoute>} />
+            <Route path="/verificar-2fa" element={<PublicRoute><Verify2FAPage /></PublicRoute>} />
+            <Route path="/recuperar" element={<PublicRoute><RecoverPage /></PublicRoute>} />
+            <Route path="/verificar-recuperacion" element={<PublicRoute><VerifyRecoveryPage /></PublicRoute>} />
+            <Route path="/resetear-contrasena" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
 
-          {/* Rutas Privadas (protegidas) */}
-          <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+            {/* Rutas Privadas */}
+            <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+            <Route path="/recuerdos" element={<PrivateRoute><RecuerdosPage /></PrivateRoute>} />
 
-          {/* Redirección por defecto */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
+            {/* Redirección por defecto */}
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        </RecuerdosProvider>
       </AuthProvider>
     </ToastProvider>
   );

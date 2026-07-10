@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
@@ -57,10 +58,12 @@ const ProgressCircle = ({ percentage }) => {
 const DashboardPage = () => {
   const { usuario, logoutUser } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     await logoutUser();
     showToast('success', 'Sesión cerrada de forma segura.');
+    navigate('/login');
   };
 
   // Obtener primer nombre de forma segura
@@ -104,13 +107,11 @@ const DashboardPage = () => {
               <FileText size={18} />
               <span>Documentos</span>
             </li>
-            <li
-              className="menu-item"
-              onClick={() => showToast('success', 'Módulo de Recuerdos próximamente.')}
-            >
+            <li className="menu-item" onClick={() => navigate('/recuerdos')}>
               <Heart size={18} />
               <span>Recuerdos</span>
             </li>
+
             <li
               className="menu-item"
               onClick={() => showToast('success', 'Módulo de Contactos próximamente.')}
