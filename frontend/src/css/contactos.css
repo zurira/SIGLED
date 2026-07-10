@@ -1,0 +1,244 @@
+.contactos-page-container {
+  padding: 24px;
+  background-color: #f9fafb;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.contactos-header {
+  margin-bottom: 24px;
+}
+
+.figma-page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px 0;
+}
+
+.figma-page-subtitle {
+  font-size: 14px;
+  color: #4b5563;
+  margin: 0;
+}
+
+/* Barra de Acciones Expandida sin huecos */
+.contactos-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+  width: 100%;
+}
+
+.search-input-wrapper {
+  position: relative;
+  flex: 1;
+  max-width: 100%;
+}
+
+.search-lucide-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.figma-search-input {
+  width: 100%;
+  padding: 10px 12px 10px 42px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  background-color: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.figma-search-input:focus {
+  border-color: #0052cc;
+}
+
+.figma-btn-primary {
+  background-color: #0052cc;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.figma-btn-primary:hover { 
+  background-color: #0747a6; 
+}
+
+.btn-icon-plus {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Estilos de la Tabla */
+.contactos-table-wrapper {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: visible; /* Permitir que los dropdowns se desplieguen por encima */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.contactos-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.contactos-table th {
+  background-color: #f8fafc;
+  padding: 14px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.contactos-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 14px;
+  color: #111827;
+  vertical-align: middle;
+}
+
+.contact-info-cell {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.contact-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #eff6ff;
+  color: #2563eb;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  border: 1px solid #bfdbfe;
+}
+
+.contact-name {
+  font-weight: 600;
+  color: #111827;
+}
+
+.contact-sub {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.text-muted { color: #6b7280; }
+.text-center { text-align: center; }
+
+/* Badges de Tipo de Contacto */
+.contact-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.badge-guardian { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.badge-notif { background-color: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
+
+/* Estado de Cuenta Pills */
+.status-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pill-verified { background-color: #e0f2fe; color: #0369a1; }
+.pill-pending { background-color: #fef3c7; color: #92400e; }
+
+.parentesco-text {
+  color: #4b5563;
+  font-weight: 500;
+}
+
+.empty-table-state {
+  text-align: center;
+  padding: 40px !important;
+  color: #9ca3af;
+  font-style: italic;
+}
+
+/* Dropdown menú */
+.actions-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+
+.btn-icon-actions {
+  background: none;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-icon-actions:hover {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.actions-dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  z-index: 100;
+  min-width: 130px;
+  padding: 4px 0;
+  margin-top: 4px;
+}
+
+.dropdown-item {
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown-item:hover { background-color: #f9fafb; color: #111827; }
+.text-danger { color: #ef4444 !important; }
+.text-danger:hover { background-color: #fef2f2; }
