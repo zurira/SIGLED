@@ -12,6 +12,7 @@ import RecoverPage from './pages/RecoverPage';
 import VerifyRecoveryPage from './pages/VerifyRecoveryPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
+import ContactoPage from './pages/ContactoPage'; // <-- 1. Importamos la nueva página de contactos
 
 // Componente para proteger rutas privadas
 const PrivateRoute = ({ children }) => {
@@ -28,7 +29,7 @@ const PrivateRoute = ({ children }) => {
   return autenticado ? children : <Navigate to="/login" replace />;
 };
 
-// Componente para proteger rutas públicas (evita que un usuario logueado vaya a login/registro)
+// Componente para proteger rutas públicas
 const PublicRoute = ({ children }) => {
   const { autenticado, cargando } = useAuth();
 
@@ -59,6 +60,7 @@ function App() {
 
           {/* Rutas Privadas (protegidas) */}
           <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+          <Route path="/contactos" element={<PrivateRoute><ContactoPage /></PrivateRoute>} /> {/* <-- 2. Añadimos la ruta protegida */}
 
           {/* Redirección por defecto */}
           <Route path="*" element={<Navigate to="/login" replace />} />

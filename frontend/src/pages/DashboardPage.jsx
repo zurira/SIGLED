@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom'; // <-- 1. Importamos useNavigate
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -57,6 +58,7 @@ const ProgressCircle = ({ percentage }) => {
 const DashboardPage = () => {
   const { usuario, logoutUser } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate(); // <-- 2. Inicializamos la navegación
 
   const handleLogout = async () => {
     await logoutUser();
@@ -93,7 +95,7 @@ const DashboardPage = () => {
 
         <nav>
           <ul className="sidebar-menu">
-            <li className="menu-item active">
+            <li className="menu-item active" onClick={() => navigate('/dashboard')}>
               <LayoutDashboard size={18} />
               <span>Dashboard</span>
             </li>
@@ -111,9 +113,10 @@ const DashboardPage = () => {
               <Heart size={18} />
               <span>Recuerdos</span>
             </li>
+            {/* <-- 3. Cambiamos el toast por la redirección real hacia contactos */}
             <li
               className="menu-item"
-              onClick={() => showToast('success', 'Módulo de Contactos próximamente.')}
+              onClick={() => navigate('/contactos')}
             >
               <Users size={18} />
               <span>Contactos</span>
