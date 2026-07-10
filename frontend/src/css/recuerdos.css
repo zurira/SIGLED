@@ -1,0 +1,319 @@
+/* Layout General de Recuerdos */
+.recuerdos-page-container {
+  padding: 24px;
+  background-color: #f9fafb;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.recuerdos-header {
+  margin-bottom: 24px;
+}
+
+.figma-page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px 0;
+}
+
+.figma-page-subtitle {
+  font-size: 14px;
+  color: #4b5563;
+  margin: 0;
+}
+
+/* Barra de Búsqueda y Botón Superior */
+.figma-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+  width: 100%; /* Asegura abarcar todo el espacio */
+}
+
+.search-input-wrapper {
+  position: relative;
+  flex: 1; /* Permite estirarse de forma flexible y llenar el hueco */
+  max-width: 100%; /* Removido el tope de 500px para que abarque todo */
+}
+
+/* Reemplazo estilizado para el icono vectorial de Lucide */
+.search-lucide-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.figma-search-input {
+  width: 100%;
+  padding: 10px 12px 10px 42px; /* Incrementado el padding izquierdo para el nuevo icono */
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  background-color: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.figma-search-input:focus {
+  border-color: #0052cc;
+}
+
+.figma-btn-primary {
+  background-color: #0052cc;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap; /* Evita que el texto del botón se rompa en dos líneas */
+}
+
+.figma-btn-primary:hover { 
+  background-color: #0747a6; 
+}
+
+.btn-icon-plus {
+  font-size: 16px;
+  line-height: 1;
+}
+/* Grid de Tarjetas (Figma style) */
+.figma-recuerdos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.empty-grid-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #9ca3af;
+  padding: 48px;
+  font-style: italic;
+}
+
+.figma-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+
+.figma-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+}
+
+.card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.card-type-icon-box {
+  background-color: #eff6ff;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.type-icon { font-size: 18px; color: #2563eb; }
+
+/* Status Pills */
+.figma-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+.pill-blue { background-color: #e0f2fe; color: #0369a1; }
+.pill-grey { background-color: #f3f4f6; color: #4b5563; }
+
+.card-recuerdo-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+}
+
+.card-recuerdo-date {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 0 0 16px 0;
+}
+
+.card-actions-footer {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid #f3f4f6;
+  padding-top: 12px;
+}
+
+.card-action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+.card-action-btn:hover { opacity: 1; }
+.btn-delete-red:hover { filter: drop-shadow(0 0 2px red); }
+
+/* Overlay de Modales de Figma */
+.figma-modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+}
+
+.figma-modal-box {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  overflow: hidden;
+}
+
+.modal-form-mode { max-width: 850px; } /* Dos columnas */
+.modal-view-mode { max-width: 550px; } /* Una sola columna limpia */
+
+.figma-modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.figma-modal-header h3 { margin: 0; font-size: 20px; font-weight: 700; color: #111827; }
+.figma-modal-close { background: none; border: none; font-size: 22px; color: #9ca3af; cursor: pointer; }
+
+/* Estructura Bifurcada (Layout de Dos Columnas de Figma) */
+.figma-modal-layout {
+  display: flex;
+  flex-direction: row;
+  min-height: 380px;
+}
+
+.modal-main-column {
+  flex: 1.8;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modal-help-column {
+  flex: 1;
+  background-color: #f8fafc;
+  border-left: 1px solid #e5e7eb;
+  padding: 24px;
+}
+
+.modal-help-column h4 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: 0.05em;
+  margin: 0 0 8px 0;
+}
+.modal-help-column p { font-size: 12px; color: #4b5563; line-height: 1.6; margin-bottom: 24px; }
+.help-example { color: #2563eb !important; font-family: monospace; }
+
+/* Form Fields */
+.figma-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.figma-form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.figma-form-group input, .figma-form-group textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  outline: none;
+}
+.figma-form-group input:focus, .figma-form-group textarea:focus { border-color: #0052cc; }
+
+/* Vista Previa Read-Only Figma Elements */
+.view-text-bold { font-size: 16px; font-weight: 600; color: #111827; padding: 4px 0; }
+.view-text-box {
+  background-color: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.6;
+  min-height: 120px;
+  white-space: pre-wrap;
+}
+
+.view-link-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+  background: #ffffff;
+}
+.link-icon { font-size: 18px; color: #4b5563; }
+.link-url { font-size: 14px; color: #2563eb; font-weight: 500; }
+.link-meta { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+
+/* Footers de Botones de Figma */
+.figma-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-save-actions { display: flex; gap: 12px; }
+
+.btn-figma-cancel { background: none; border: none; font-weight: 500; color: #374151; cursor: pointer; font-size: 14px; }
+.btn-figma-draft { background-color: #e5e7eb; color: #374151; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+.btn-figma-publish { background-color: #0052cc; color: #ffffff; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+.btn-figma-publish:hover { background-color: #0747a6; }
+.btn-figma-close-view { margin-left: auto; background: white; border: 1px solid #d1d5db; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; }
