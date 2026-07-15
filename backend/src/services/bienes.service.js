@@ -1,0 +1,131 @@
+const documentoModel = require('../models/documento.model');
+const bienesModel = require('../models/bienes.model');
+
+function buildArchivoData(file) {
+  if (!file) return null;
+  return {
+    nombre_archivo: file.originalname,
+    ruta_almacenamiento: `/uploads/${file.filename}`,
+    tipo_mime: file.mimetype,
+    tamano_bytes: file.size,
+  };
+}
+
+async function listar(usuarioId) {
+  const inmuebles = await bienesModel.listarInmuebles(usuarioId);
+  const muebles = await bienesModel.listarMuebles(usuarioId);
+  return { inmuebles, muebles };
+}
+
+async function registrarInmueble(usuarioId, body, file) {
+  const {
+    tipo_bienes_inmuebles,
+    titulo_propiedad,
+    tipo_obra
+  } = body;
+
+  // Para tipos que no son terrenos ni construcción en proceso, requerir al menos un servicio
+  const serviciosRequeridos = ['RESIDENCIAL', 'COMERCIAL_INDUSTRIAL', 'TERRENOS_PARCELAS'];
+  if (serviciosRequeridos.includes(tipo_bienes_inmuebles)) {
+    const servicios = [
+      body.servicio_agua, body.servicio_luz,
+      body.servicio_internet_tel, body.servicio_predial, body.servicio_gas,
+    ];
+    const hayServicio = servicios.some(s => s === 'true' || s === true);
+    if (!hayServicio && tipo_bienes_inmuebles !== 'TERRENOS_PARCELAS') {
+      throw { status: 400, message: 'Selecciona al menos un servicio disponible para esta propiedad.' };
+    }
+  }
+
+  const categoriaId = await documentoModel.obtenerCategoriaId('BIENES');
+  const archivoData = buildArchivoData(file);
+
+  // Título dinámico según el subtipo
+  const tituloDoc = titulo_propiedad || tipo_obra || 'Bien Inmueble';
+
+  const documentoId = await documentoModel.crearDocumento(
+    usuarioId, categoriaId, tituloDoc, null, archivoData
+  );
+
+  if (body.publicado !== undefined) {
+    await documentoModel.actualizarPublicado(documentoId, usuarioId, body.publicado === 'true');
+  }
+
+  // Mapear nuevo campo tipo_bienes_inmuebles → tipo_inmueble (columna en BD)
+  const datosParaModel = {
+    ...body,
+    tipo_inmueble: tipo_bienes_inmuebles || body.tipo_inmueble,
+  };
+
+  const inmuebleId = await bienesModel.crearInmueble(documentoId, datosParaModel);
+
+  // Guardar sucesores si los hay (para terrenos/parcelas)
+  const sucesores = JSON.parse(body.sucesores || '[]');
+  if (sucesores.length > 0 && bienesModel.guardarSucesores) {
+    await bienesModel.guardarSucesores(inmuebleId, sucesores);
+  }
+
+  return documentoId;
+}
+
+async function registrarMueble(usuarioId, body, file) {
+  const { tipo_bienes_muebles, numero_serie, marca, modelo_anio, funcion } = body;
+
+  // Validar NIV para vehículos
+  if (tipo_bienes_muebles === 'VEHICULO' && numero_serie && numero_serie.length !== 17) {
+    throw { status: 400, message: 'El número de serie (NIV) del vehículo debe tener exactamente 17 caracteres.' };
+  }
+
+  const categoriaId = await documentoModel.obtenerCategoriaId('BIENES');
+  const archivoData = buildArchivoData(file);
+
+  // Título dinámico
+  let tituloDoc;
+  if (tipo_bienes_muebles === 'VEHICULO') {
+    tituloDoc = `${marca || ''} ${modelo_anio || ''}`.trim() || 'Vehículo';
+  } else {
+    tituloDoc = `${marca || ''} ${modelo_anio || ''}`.trim() || funcion || 'Bien Mueble';
+  }
+
+  const documentoId = await documentoModel.crearDocumento(
+    usuarioId, categoriaId, tituloDoc, null, archivoData
+  );
+
+  if (body.publicado !== undefined) {
+    await documentoModel.actualizarPublicado(documentoId, usuarioId, body.publicado === 'true');
+  }
+
+  // Mapear tipo_bienes_muebles → tipo_mueble (columna en BD)
+  const datosParaModel = {
+    ...body,
+    tipo_mueble: tipo_bienes_muebles || body.tipo_mueble,
+  };
+
+  await bienesModel.crearMueble(documentoId, datosParaModel);
+  return documentoId;
+}
+
+async function registrarRecibo(usuarioId, body, file) {
+  const { bien_inmueble_id, tipo_servicio, periodo_facturacion } = body;
+  if (!bien_inmueble_id || !tipo_servicio || !periodo_facturacion) {
+    throw { status: 400, message: 'Faltan campos obligatorios para el recibo.' };
+  }
+  const categoriaId = await documentoModel.obtenerCategoriaId('BIENES');
+  const archivoData = buildArchivoData(file);
+  const documentoId = await documentoModel.crearDocumento(
+    usuarioId, categoriaId, `Recibo ${tipo_servicio} - ${periodo_facturacion}`, null, archivoData
+  );
+  await bienesModel.crearRecibo(documentoId, bien_inmueble_id, body);
+  return documentoId;
+}
+
+async function listarRecibos(inmuebleId) {
+  return bienesModel.listarRecibos(inmuebleId);
+}
+
+async function eliminar(documentoId, usuarioId) {
+  const eliminado = await documentoModel.eliminarDocumento(documentoId, usuarioId);
+  if (!eliminado) throw { status: 404, message: 'Bien no encontrado.' };
+}
+
+module.exports = { listar, registrarInmueble, registrarMueble, registrarRecibo, listarRecibos, eliminar };

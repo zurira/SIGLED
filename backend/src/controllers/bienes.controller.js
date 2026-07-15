@@ -1,0 +1,50 @@
+const bienesService = require('../services/bienes.service');
+
+const handleError = (res, err) => {
+  if (err.status) return res.status(err.status).json({ error: err.message });
+  console.error(err);
+  return res.status(500).json({ error: 'Error interno del servidor.' });
+};
+
+async function listar(req, res) {
+  try {
+    return res.json(await bienesService.listar(req.usuario.id));
+  } catch (e) { return handleError(res, e); }
+}
+
+async function registrarInmueble(req, res) {
+  try {
+    const id = await bienesService.registrarInmueble(req.usuario.id, req.body, req.file);
+    return res.status(201).json({ mensaje: 'Bien inmueble registrado correctamente.', documento_id: id });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function registrarMueble(req, res) {
+  try {
+    const id = await bienesService.registrarMueble(req.usuario.id, req.body, req.file);
+    return res.status(201).json({ mensaje: 'Bien mueble registrado correctamente.', documento_id: id });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function registrarRecibo(req, res) {
+  try {
+    await bienesService.registrarRecibo(req.usuario.id, req.body, req.file);
+    return res.status(201).json({ mensaje: 'Recibo de servicio registrado correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function listarRecibos(req, res) {
+  try {
+    const recibos = await bienesService.listarRecibos(req.params.inmuebleId);
+    return res.json({ recibos });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function eliminar(req, res) {
+  try {
+    await bienesService.eliminar(req.params.id, req.usuario.id);
+    return res.json({ mensaje: 'Bien eliminado correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
+module.exports = { listar, registrarInmueble, registrarMueble, registrarRecibo, listarRecibos, eliminar };
