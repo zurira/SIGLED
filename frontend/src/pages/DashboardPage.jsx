@@ -1,13 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { useNavigate } from 'react-router-dom';
+import { getPerfil } from '../services/perfil.service';
+import Sidebar from '../components/navigation/Sidebar';
 import {
-  LayoutDashboard,
-  FileText,
-  Heart,
-  Users,
-  LogOut,
   Bell,
   User,
   CheckCircle2,
@@ -16,8 +13,9 @@ import {
   ShieldCheck,
   ListTodo,
   AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
-import './DashboardPage.css';
+import '../css/DashboardPage.css';
 
 /* Componente de Círculo de Progreso */
 const ProgressCircle = ({ percentage }) => {
@@ -43,7 +41,7 @@ const ProgressCircle = ({ percentage }) => {
           position: 'absolute',
           top: '50%',
           left: '50%',
-          transform: 'translate(-50%, -50%) rotate(0deg)',
+          transform: 'translate(-50%, -50%)',
           fontSize: '13px',
           fontWeight: 700,
           color: '#2563eb',
@@ -56,9 +54,29 @@ const ProgressCircle = ({ percentage }) => {
 };
 
 const DashboardPage = () => {
-  const { usuario, logoutUser } = useAuth();
+  const { usuario, logoutUser } = useAuth() || {};
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  const [perfilData, setPerfilData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Carga de datos del perfil desde el backend
+  useEffect(() => {
+    const fetchPerfil = async () => {
+      try {
+        setLoading(true);
+        const data = await getPerfil();
+        setPerfilData(data.perfil);
+      } catch (err) {
+        console.error('Error al cargar perfil:', err);
+        showToast('error', 'No se pudo cargar la información de tu perfil.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPerfil();
+  }, []);
 
   const handleLogout = async () => {
     await logoutUser();
@@ -71,66 +89,26 @@ const DashboardPage = () => {
     ? usuario.nombre_completo.split(' ')[0]
     : 'Usuario';
 
-  // Datos mock de campos del perfil
+  // Evaluación de campos completados (usuario viene del AuthContext, perfilData del endpoint getPerfil)
   const camposPerfil = [
-    { nombre: 'Fecha de nacimiento', completo: true },
-    { nombre: 'Ciudad de nacimiento', completo: true },
-    { nombre: 'Nacionalidad', completo: true },
-    { nombre: 'Estado civil', completo: true },
-    { nombre: 'Domicilio', completo: false },
-    { nombre: 'Nombre de los padres', completo: false },
+    { nombre: 'Fecha de nacimiento', completo: !!usuario?.fecha_nacimiento },
+    { nombre: 'Ciudad de nacimiento', completo: !!perfilData?.ciudad_nacimiento },
+    { nombre: 'Nacionalidad', completo: !!perfilData?.nacionalidad },
+    { nombre: 'Estado civil', completo: !!perfilData?.estado_civil },
+    { nombre: 'Domicilio', completo: !!perfilData?.direccion },
+    { nombre: 'Nombre de los padres', completo: !!perfilData?.nombre_padres },
   ];
 
-  const porcentajePerfil = 68;
+  const totalCampos = camposPerfil.length;
+  const completados = camposPerfil.filter((c) => c.completo).length;
+  const porcentajePerfil = totalCampos > 0 ? Math.round((completados / totalCampos) * 100) : 0;
 
   return (
     <div className="dashboard-layout">
-      {/* ========== SIDEBAR ========== */}
-      <aside className="dashboard-sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-icon-circle">
-            <ShieldCheck size={18} />
-          </div>
-          <span className="brand-logo-text">SecureLegacy</span>
-        </div>
+      {/* SIDEBAR MODULAR INTEGRADO */}
+      <Sidebar onLogout={handleLogout} />
 
-        <nav>
-          <ul className="sidebar-menu">
-            <li className="menu-item active">
-              <LayoutDashboard size={18} />
-              <span>Dashboard</span>
-            </li>
-            <li
-              className="menu-item"
-              onClick={() => showToast('success', 'Módulo de Documentos próximamente.')}
-            >
-              <FileText size={18} />
-              <span>Documentos</span>
-            </li>
-            <li className="menu-item" onClick={() => navigate('/recuerdos')}>
-              <Heart size={18} />
-              <span>Recuerdos</span>
-            </li>
-
-            <li
-              className="menu-item"
-              onClick={() => showToast('success', 'Módulo de Contactos próximamente.')}
-            >
-              <Users size={18} />
-              <span>Contactos</span>
-            </li>
-          </ul>
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="menu-item" onClick={handleLogout}>
-            <LogOut size={18} />
-            <span>Salir</span>
-          </div>
-        </div>
-      </aside>
-
-      {/* ========== CONTENIDO PRINCIPAL ========== */}
+      {/* CONTENIDO PRINCIPAL */}
       <main className="dashboard-main">
         {/* Barra Superior */}
         <header className="dashboard-topbar">
@@ -139,28 +117,29 @@ const DashboardPage = () => {
             <button className="topbar-icon-btn" aria-label="Notificaciones">
               <Bell size={20} />
             </button>
-            <div className="topbar-avatar">
+            <div className="topbar-avatar" onClick={() => navigate('/perfil')} title="Ver Perfil">
               <User size={20} />
             </div>
           </div>
         </header>
 
-        {/* Cuerpo */}
+        {/* Cuerpo del Dashboard */}
         <div className="dashboard-body">
           {/* Tarjeta de Bienvenida */}
           <div className="welcome-card fade-in">
             <h2 className="welcome-title">Bienvenid@ {primerNombre}</h2>
             <p className="welcome-subtitle">
-              Tu legado digital esta seguro y actualizado
+              Tu legado digital está seguro y actualizado
             </p>
           </div>
 
-          {/* Grid: Estadísticas + Panel de Perfil */}
+          {/* Grid de Estadísticas y Perfil */}
           <div className="dashboard-grid fade-in">
-            {/* Columna Izquierda: 4 tarjetas en grid 2x2 */}
+            
+            {/* Columna Izquierda: Grid de Estadísticas 2x2 */}
             <div className="stats-grid">
-              {/* Total */}
-              <div className="stat-card">
+              {/* Total Documentos */}
+              <div className="stat-card" onClick={() => navigate('/documentos')}>
                 <div className="stat-header">
                   <span className="stat-header-icon">
                     <FileStack size={16} />
@@ -171,7 +150,7 @@ const DashboardPage = () => {
                 <span className="stat-description">Documentos totales</span>
               </div>
 
-              {/* 75% Completo */}
+              {/* Verificados con éxito */}
               <div className="stat-card">
                 <div className="stat-header">
                   <span className="stat-header-icon" style={{ color: '#16a34a' }}>
@@ -183,7 +162,7 @@ const DashboardPage = () => {
                 <span className="stat-description">Verificados con éxito</span>
               </div>
 
-              {/* Pendientes */}
+              {/* Borradores en curso */}
               <div className="stat-card">
                 <div className="stat-header">
                   <span className="stat-header-icon">
@@ -195,7 +174,7 @@ const DashboardPage = () => {
                 <span className="stat-description">Borradores en curso</span>
               </div>
 
-              {/* Atención */}
+              {/* Atención requerida */}
               <div className="stat-card">
                 <div className="stat-header">
                   <span className="stat-header-icon" style={{ color: '#ef4444' }}>
@@ -210,44 +189,53 @@ const DashboardPage = () => {
               </div>
             </div>
 
-            {/* Columna Derecha: Panel de Datos Personales */}
+            {/* Columna Derecha: Tarjeta de Completado de Datos Personales */}
             <div className="profile-completion-card">
-              <div className="profile-card-header">
-                <h3 className="profile-card-title">
-                  Completa tus datos
-                  <br />
-                  personales
-                </h3>
-                <ProgressCircle percentage={porcentajePerfil} />
-              </div>
-              <p className="profile-card-subtitle">Datos generales necesarios</p>
-
-              <div className="profile-fields-list">
-                {camposPerfil.map((campo, idx) => (
-                  <div className="profile-field-item" key={idx}>
-                    {campo.completo ? (
-                      <span className="field-icon-complete">
-                        <CheckCircle2 size={18} />
-                      </span>
-                    ) : (
-                      <span className="field-icon-pending">
-                        <Smile size={18} />
-                      </span>
-                    )}
-                    <span>{campo.nombre}</span>
+              {loading ? (
+                /* Estado cargando datos del perfil */
+                <div className="profile-loading-wrapper">
+                  <RefreshCw className="animate-spin" size={24} />
+                  <p>Cargando datos de perfil...</p>
+                </div>
+              ) : (
+                <>
+                  <div className="profile-card-header">
+                    <h3 className="profile-card-title">
+                      Completa tus datos
+                      <br />
+                      personales
+                    </h3>
+                    <ProgressCircle percentage={porcentajePerfil} />
                   </div>
-                ))}
-              </div>
+                  <p className="profile-card-subtitle">Datos generales necesarios</p>
 
-              <button
-                className="btn-complete-profile"
-                onClick={() =>
-                  showToast('success', 'Formulario de datos personales próximamente.')
-                }
-              >
-                Completar datos personales
-              </button>
+                  <div className="profile-fields-list">
+                    {camposPerfil.map((campo, idx) => (
+                      <div className="profile-field-item" key={idx}>
+                        {campo.completo ? (
+                          <span className="field-icon-complete" style={{ color: '#16a34a' }}>
+                            <CheckCircle2 size={18} />
+                          </span>
+                        ) : (
+                          <span className="field-icon-pending" style={{ color: '#94a3b8' }}>
+                            <Smile size={18} />
+                          </span>
+                        )}
+                        <span>{campo.nombre}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    className="btn-complete-profile"
+                    onClick={() => navigate('/perfil', { state: { editMode: true } })}
+                  >
+                    Completar datos personales
+                  </button>
+                </>
+              )}
             </div>
+
           </div>
         </div>
       </main>

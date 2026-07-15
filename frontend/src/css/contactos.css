@@ -1,0 +1,341 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ==========================================================
+   LAYOUT PRINCIPAL (Estructura de la app de la captura)
+   ========================================================== */
+.documentos-container {
+  display: flex;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  font-family: 'Inter', sans-serif;
+}
+
+/* El contenido a la derecha del Sidebar */
+.documentos-main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 40px;
+}
+
+/* Header Superior */
+.doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.doc-header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #000000;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.notification-btn {
+  background: none;
+  border: none;
+  color: #0f172a;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #e2e8f0;
+  color: #0f172a;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+}
+
+/* Panel Principal de la Ficha */
+.doc-main-panel {
+  width: 100%;
+}
+
+.doc-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 32px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+/* Barra de herramientas superior (Buscador y botones) */
+.doc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  flex: 1;
+}
+
+.search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+.search-input {
+  width: 100%;
+  padding: 14px 16px 14px 48px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  font-size: 15px;
+  outline: none;
+  color: #0f172a;
+  background-color: #ffffff;
+  box-sizing: border-box;
+}
+
+.search-input::placeholder {
+  color: #94a3b8;
+}
+
+/* Botones de acción principales (Estilo azul Figma) */
+.gestionar-acceso-btn {
+  background-color: #0b57d0;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 28px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+}
+
+.gestionar-acceso-btn:hover {
+  background-color: #0842a0;
+}
+
+.upload-global-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #0b57d0;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 28px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+}
+
+.upload-global-btn:hover {
+  background-color: #0842a0;
+}
+
+/* Tabla de Documentos / Contactos */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+/* Header gris de la tabla */
+.doc-table th {
+  padding: 16px 24px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background-color: #f8fafc;
+  letter-spacing: 0.5px;
+}
+
+.doc-table th:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.doc-table th:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+/* Filas */
+.doc-table td {
+  padding: 24px;
+  font-size: 14px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.doc-row {
+  transition: background-color 0.15s;
+}
+
+.doc-row:hover {
+  background-color: #f8fafc;
+}
+
+/* Detalles del contacto */
+.contact-profile-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contact-main-name {
+  font-weight: 600;
+  color: #000000;
+  font-size: 15px;
+}
+
+.contact-sub-info {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Textos de la Tabla */
+.parentesco-cell-text {
+  color: #475569;
+  font-weight: 400;
+  font-size: 15px;
+}
+
+/* Badges de Tipo de Contacto */
+.tipo-contacto-pill {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.tipo-contacto-pill.badge-sistema {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+
+.tipo-contacto-pill.badge-notificacion {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+/* Badges de Estado de Cuenta */
+.estado-cuenta-pill {
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.estado-cuenta-pill.pill-verificado {
+  color: #16a34a;
+}
+
+.estado-cuenta-pill.pill-pendiente {
+  color: #d97706;
+}
+
+/* Acciones */
+.actions-wrapper {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+}
+
+.action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  padding: 4px;
+  transition: color 0.15s;
+}
+
+.action-btn:hover {
+  color: #000000;
+}
+
+.action-btn.delete:hover {
+  color: #ef4444;
+}
+
+/* Estados vacíos */
+.table-empty {
+  text-align: center;
+  padding: 48px;
+  color: #64748b;
+  font-size: 15px;
+}
+
+/* Alineación horizontal del perfil (Avatar + Textos a la derecha) */
+.contact-profile-cell {
+  display: flex;
+  align-items: center;
+  gap: 16px; /* Espacio horizontal constante */
+}
+
+/* Avatar circular del Figma */
+.contact-avatar-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0; /* Evita que el círculo se deforme */
+  border: 1px solid #e2e8f0;
+}
+
+/* Caja de textos de información del contacto */
+.contact-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contact-main-name {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.contact-sub-info {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.telephone-highlight {
+  color: #475569;
+  font-weight: 500;
+}
