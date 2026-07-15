@@ -1,0 +1,151 @@
+.identidad-tabla-container {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.identidad-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.identidad-tabla th {
+  background-color: #f9fafb;
+  padding: 12px 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.identidad-tabla td {
+  padding: 16px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.identidad-tabla tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.row-filled {
+  background-color: #ffffff;
+}
+
+.row-empty {
+  background-color: #fcfcfc;
+}
+
+.doc-label-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doc-label {
+  font-weight: 500;
+  color: #111827;
+}
+
+.badge-obligatorio {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.status-cargado {
+  display: inline-flex;
+  align-items: center;
+  color: #059669;
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+
+.status-pendiente {
+  color: #9ca3af;
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.icon-mr {
+  margin-right: 4px;
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  max-width: 250px;
+}
+
+.file-name {
+  font-size: 0.875rem;
+  color: #4b5563;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acciones-container {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-preview {
+  color: #3b82f6;
+}
+.btn-preview:hover {
+  background-color: #eff6ff;
+}
+
+.btn-edit {
+  color: #6b7280;
+}
+.btn-edit:hover {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.btn-delete {
+  color: #ef4444;
+}
+.btn-delete:hover {
+  background-color: #fef2f2;
+}
+
+.btn-upload {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: white;
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-upload:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
