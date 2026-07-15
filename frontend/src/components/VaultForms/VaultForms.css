@@ -1,0 +1,322 @@
+/* ============================================================
+   VaultForms.css — Estilos de los formularios de la Bóveda
+   ============================================================ */
+
+/* Contenedor del formulario dentro de la columna izquierda */
+.vault-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Título de sección (Cuenta bancaria, Dispositivo Móvil...) */
+.vault-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 12px 0;
+}
+
+.vault-section-title:not(:first-child) {
+  margin-top: 24px;
+}
+
+/* Grupo de campo (label + input en columna) */
+.vault-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Fila de dos columnas */
+.vault-form-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0;
+}
+
+.vault-form-row .vault-form-group {
+  flex: 1;
+  min-width: 0;  /* Evita overflow en flex */
+}
+
+/* Label */
+.vault-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Input / Select / Textarea */
+.vault-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-family: inherit;
+}
+
+.vault-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.vault-input::placeholder {
+  color: #94a3b8;
+}
+
+textarea.vault-input {
+  resize: vertical;
+  min-height: 64px;
+}
+
+select.vault-input {
+  cursor: pointer;
+  appearance: auto;
+}
+
+/* Checkboxes de servicios */
+.vault-checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.vault-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.vault-checkbox-item input[type="checkbox"] {
+  accent-color: #2563eb;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* Sub-tabla (Beneficiarios / Inversiones) */
+.vault-subtable {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background-color: #f8fafc;
+}
+
+.vault-subtable-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.vault-subtable-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.vault-btn-add-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
+  background: none;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vault-btn-add-row:hover {
+  background-color: #eff6ff;
+}
+
+.vault-row-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: nowrap;
+}
+
+.vault-row-item .vault-input {
+  margin-bottom: 0;
+}
+
+.vault-btn-remove {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s ease;
+}
+
+.vault-btn-remove:hover {
+  color: #ef4444;
+}
+
+/* Zona de carga de archivos (Dropzone) */
+.vault-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed #3b82f6;
+  border-radius: 10px;
+  background-color: #eff6ff;
+  padding: 28px 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  text-align: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.vault-dropzone:hover {
+  background-color: #dbeafe;
+  border-color: #2563eb;
+}
+
+.vault-dropzone-icon {
+  color: #2563eb;
+}
+
+.vault-dropzone-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.vault-dropzone-subtext {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.vault-dropzone-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-top: 4px;
+}
+
+/* Checkbox grid para servicios disponibles */
+.vault-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.vault-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.vault-checkbox-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+/* Toggles duales (Figma style) */
+.vault-toggle-pair {
+  display: flex;
+  background-color: #f1f5f9;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.vault-toggle-btn {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.vault-toggle-btn:hover {
+  color: #1e293b;
+}
+
+.vault-toggle-btn.active {
+  background-color: #ffffff;
+  color: #2563eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Botón de visibilidad de contraseña */
+.vault-btn-eye {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.vault-btn-eye:hover {
+  color: #64748b;
+}
+
+/* Contenedores de inversiones */
+.inversion-block-item {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
