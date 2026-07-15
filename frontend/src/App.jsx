@@ -12,12 +12,9 @@ import RecoverPage from './pages/RecoverPage';
 import VerifyRecoveryPage from './pages/VerifyRecoveryPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
-<<<<<<< HEAD
 import RecuerdosPage from './pages/RecuerdosPage';
 import { RecuerdosProvider } from './context/RecuerdosContext';
-=======
-import ContactoPage from './pages/ContactoPage'; // <-- 1. Importamos la nueva página de contactos
->>>>>>> Contactos
+import ContactoPage from './pages/ContactoPage';
 
 // Componente para proteger rutas privadas
 const PrivateRoute = ({ children }) => {
