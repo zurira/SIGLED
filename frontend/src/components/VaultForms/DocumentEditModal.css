@@ -1,0 +1,421 @@
+/**
+ * DocumentEditModal.css — Estilos para modal de edición de documentos
+ */
+
+.document-edit-modal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 2rem;
+  background: #ffffff;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* ─── COLUMNA IZQUIERDA: FORMULARIO ─────────────────────────────────────── */
+.edit-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  border-right: 1px solid #e2e8f0;
+  padding-right: 2rem;
+}
+
+.edit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.edit-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.btn-close-modal {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  transition: color 0.2s ease;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close-modal:hover {
+  color: #0f172a;
+}
+
+.edit-form-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow-y: auto;
+  max-height: 500px;
+  padding-right: 0.5rem;
+}
+
+.edit-form-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.edit-form-wrapper::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.edit-form-wrapper::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.edit-form-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-upload-section,
+.form-replace-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.upload-dropzone {
+  position: relative;
+  padding: 2rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.upload-dropzone:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.upload-dropzone.compact {
+  padding: 1rem;
+}
+
+.upload-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.upload-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #94a3b8;
+}
+
+.btn-select-file {
+  margin-top: 0.5rem;
+  padding: 0.625rem 1rem;
+  background: #0f172a;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.btn-select-file:hover {
+  background: #1e293b;
+}
+
+.current-file-display {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.9375rem;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+  margin-top: auto;
+}
+
+.btn-cancel,
+.btn-draft,
+.btn-publish {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel {
+  background: white;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+}
+
+.btn-cancel:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.btn-draft {
+  background: #f59e0b;
+  color: white;
+  border: none;
+}
+
+.btn-draft:hover:not(:disabled) {
+  background: #d97706;
+}
+
+.btn-publish {
+  background: #10b981;
+  color: white;
+  border: none;
+}
+
+.btn-publish:hover:not(:disabled) {
+  background: #059669;
+}
+
+.btn-cancel:disabled,
+.btn-draft:disabled,
+.btn-publish:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ─── COLUMNA DERECHA: CHECKLIST ARCHIVERO ──────────────────────────────── */
+.edit-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.checklist-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.checklist-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: color 0.2s ease;
+}
+
+.checklist-toggle:hover .checklist-title {
+  color: #475569;
+}
+
+.checklist-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0f172a;
+  transition: color 0.2s ease;
+}
+
+.checklist-description {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.checklist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+}
+
+.checklist-item:hover {
+  background: #f1f5f9;
+}
+
+.checklist-checkbox {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #cbd5e1;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  color: #10b981;
+  font-weight: bold;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+}
+
+.checklist-checkbox.checked {
+  background: #dcfce7;
+  border-color: #10b981;
+}
+
+.checklist-label {
+  font-size: 0.9375rem;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.state-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.state-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.state-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.state-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.state-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+}
+
+.state-option:hover {
+  background: #f1f5f9;
+}
+
+.state-color {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.state-text {
+  flex: 1;
+}
+
+.state-name {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.state-description {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+/* ─── RESPONSIVE ───────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .document-edit-modal {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .edit-left {
+    border-right: none;
+    padding-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 1.5rem;
+  }
+
+  .edit-form-wrapper {
+    max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .document-edit-modal {
+    padding: 1rem;
+    grid-template-columns: 1fr;
+  }
+
+  .edit-actions {
+    flex-wrap: wrap;
+  }
+
+  .btn-cancel,
+  .btn-draft,
+  .btn-publish {
+    flex-basis: 100%;
+  }
+}

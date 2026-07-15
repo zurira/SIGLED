@@ -12,6 +12,8 @@ import RecoverPage from './pages/RecoverPage';
 import VerifyRecoveryPage from './pages/VerifyRecoveryPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
+import PerfilPage from './pages/PerfilPage';
+import DocumentosPage from './pages/DocumentosPage';
 
 // Componente para proteger rutas privadas
 const PrivateRoute = ({ children }) => {
@@ -59,6 +61,8 @@ function App() {
 
           {/* Rutas Privadas (protegidas) */}
           <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+          <Route path="/perfil" element={<PrivateRoute><PerfilPage /></PrivateRoute>} />
+          <Route path="/documentos" element={<PrivateRoute><DocumentosPage /></PrivateRoute>} />
 
           {/* Redirección por defecto */}
           <Route path="*" element={<Navigate to="/login" replace />} />

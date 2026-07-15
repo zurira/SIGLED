@@ -1,0 +1,212 @@
+import api from './api';
+
+// Configuración para subidas multipart
+const multipartConfig = {
+  headers: {
+    'Content-Type': 'multipart/form-data',
+  },
+};
+
+// ─── Identidad ────────────────────────────────────────────────────────────
+export const getIdentidad = async () => {
+  const res = await api.get('/documentos/identidad');
+  return res.data;
+};
+
+export const addIdentidad = async (formData) => {
+  const res = await api.post('/documentos/identidad', formData, multipartConfig);
+  return res.data;
+};
+
+export const updateIdentidad = async (id, formData) => {
+  const res = await api.put(`/documentos/identidad/${id}`, formData, multipartConfig);
+  return res.data;
+};
+
+export const deleteIdentidad = async (id) => {
+  const res = await api.delete(`/documentos/identidad/${id}`);
+  return res.data;
+};
+
+// ─── Finanzas ─────────────────────────────────────────────────────────────
+export const getFinanzas = async () => {
+  const res = await api.get('/documentos/finanzas');
+  return res.data;
+};
+
+export const addFinanza = async (formData) => {
+  const res = await api.post('/documentos/finanzas', formData, multipartConfig);
+  return res.data;
+};
+
+export const getFinanzaDetail = async (id) => {
+  const res = await api.get(`/documentos/finanzas/${id}`);
+  return res.data;
+};
+
+export const updateFinanza = async (id, formData) => {
+  const res = await api.put(`/documentos/finanzas/${id}`, formData, multipartConfig);
+  return res.data;
+};
+
+export const deleteFinanza = async (id) => {
+  const res = await api.delete(`/documentos/finanzas/${id}`);
+  return res.data;
+};
+
+// ─── Bienes ───────────────────────────────────────────────────────────────
+export const getBienes = async () => {
+  const res = await api.get('/documentos/bienes');
+  return res.data;
+};
+
+export const addInmueble = async (formData) => {
+  const res = await api.post('/documentos/bienes/inmueble', formData, multipartConfig);
+  return res.data;
+};
+
+export const addMueble = async (formData) => {
+  const res = await api.post('/documentos/bienes/mueble', formData, multipartConfig);
+  return res.data;
+};
+
+export const addRecibo = async (formData) => {
+  const res = await api.post('/documentos/bienes/recibo', formData, multipartConfig);
+  return res.data;
+};
+
+export const getRecibos = async (inmuebleId) => {
+  const res = await api.get(`/documentos/bienes/${inmuebleId}/recibos`);
+  return res.data;
+};
+
+export const deleteBien = async (id) => {
+  const res = await api.delete(`/documentos/bienes/${id}`);
+  return res.data;
+};
+
+// ─── Fiscal ───────────────────────────────────────────────────────────────
+export const getFiscales = async () => {
+  const res = await api.get('/documentos/fiscal');
+  return res.data;
+};
+
+export const addFiscal = async (formData) => {
+  const res = await api.post('/documentos/fiscal', formData, multipartConfig);
+  return res.data;
+};
+
+export const getFiscalDetail = async (id) => {
+  const res = await api.get(`/documentos/fiscal/${id}`);
+  return res.data;
+};
+
+export const updateFiscal = async (id, formData) => {
+  const res = await api.put(`/documentos/fiscal/${id}`, formData, multipartConfig);
+  return res.data;
+};
+
+export const deleteFiscal = async (id) => {
+  const res = await api.delete(`/documentos/fiscal/${id}`);
+  return res.data;
+};
+
+// ─── Informativos ─────────────────────────────────────────────────────────
+export const getInformativos = async () => {
+  const res = await api.get('/documentos/informativos');
+  return res.data;
+};
+
+export const addInformativo = async (formData) => {
+  const res = await api.post('/documentos/informativos', formData, multipartConfig);
+  return res.data;
+};
+
+export const getInformativoDetail = async (id) => {
+  const res = await api.get(`/documentos/informativos/${id}`);
+  return res.data;
+};
+
+export const updateInformativo = async (id, formData) => {
+  const res = await api.put(`/documentos/informativos/${id}`, formData, multipartConfig);
+  return res.data;
+};
+
+export const deleteInformativo = async (id) => {
+  const res = await api.delete(`/documentos/informativos/${id}`);
+  return res.data;
+};
+
+// ─── Previsión ────────────────────────────────────────────────────────────
+export const getPrevision = async () => {
+  const res = await api.get('/documentos/prevision');
+  return res.data;
+};
+
+export const addSeguro = async (formData) => {
+  const res = await api.post('/documentos/prevision/seguro', formData, multipartConfig);
+  return res.data;
+};
+
+export const addAfore = async (formData) => {
+  const res = await api.post('/documentos/prevision/afore', formData, multipartConfig);
+  return res.data;
+};
+
+export const getPrevisionDetail = async (id) => {
+  const res = await api.get(`/documentos/prevision/${id}`);
+  return res.data;
+};
+
+export const deletePrevision = async (id) => {
+  const res = await api.delete(`/documentos/prevision/${id}`);
+  return res.data;
+};
+
+// ─── Testamento ──────────────────────────────────────────────────────────
+export const getTestamentos = async () => {
+  const res = await api.get('/documentos/testamento');
+  return res.data;
+};
+
+export const addTestamento = async (formData) => {
+  const res = await api.post('/documentos/testamento', formData, multipartConfig);
+  return res.data;
+};
+
+export const deleteTestamento = async (id) => {
+  const res = await api.delete(`/documentos/testamento/${id}`);
+  return res.data;
+};
+
+// ─── General ───────────────────────────────────────────────────────────────
+export const togglePublicar = async (documentoId, publicado) => {
+  const res = await api.patch(`/documentos/publicar/${documentoId}`, { publicado });
+  return res.data;
+};
+
+/**
+ * Actualizar estado del documento
+ * estado: 'borrador' | 'publicado' | 'por_corregir'
+ */
+export const updateDocumentState = async (documentoId, estado) => {
+  const res = await api.patch(`/documentos/${documentoId}/estado`, { estado_documento: estado });
+  return res.data;
+};
+
+/**
+ * Reemplazar archivo de un documento
+ */
+export const replaceDocumentFile = async (documentoId, formData) => {
+  const res = await api.put(`/documentos/${documentoId}/reemplazar`, formData, multipartConfig);
+  return res.data;
+};
+
+/**
+ * Eliminar documento solo si está en borrador o por_corregir
+ */
+export const deleteDocumentSafe = async (documentoId) => {
+  const res = await api.delete(`/documentos/${documentoId}`);
+  return res.data;
+};
+
