@@ -3,7 +3,7 @@ const ContactoService = require('../services/contacto.service');
 const contactosController = {
     crearContacto: async (req, res) => {
         try {
-            const titular_id = req.user.id; // Proveniente del middleware de sesión
+            const titular_id = req.usuario.id; // Corregido a req.usuario.id
             const resultado = await ContactoService.registrarContacto(titular_id, req.body);
             return res.status(201).json(resultado);
         } catch (error) {
@@ -13,8 +13,8 @@ const contactosController = {
 
     obtenerContactos: async (req, res) => {
         try {
-            const titular_id = req.user.id;
-            const contactos = await ContactoService.obtainDirectorio(titular_id);
+            const titular_id = req.usuario.id; // Corregido a req.usuario.id
+            const contactos = await ContactoService.obtenerDirectorio(titular_id); // Corregido de obtainDirectorio a obtenerDirectorio
             return res.status(200).json(contactos);
         } catch (error) {
             return res.status(500).json({ message: "Error al consultar el directorio de contactos." });
@@ -23,7 +23,7 @@ const contactosController = {
 
     obtenerContactoPorId: async (req, res) => {
         try {
-            const titular_id = req.user.id;
+            const titular_id = req.usuario.id;
             const contacto = await ContactoService.obtenerDetalleContacto(req.params.id, titular_id);
             return res.status(200).json(contacto);
         } catch (error) {
@@ -33,7 +33,7 @@ const contactosController = {
 
     actualizarContacto: async (req, res) => {
         try {
-            const titular_id = req.user.id;
+            const titular_id = req.usuario.id;
             const resultado = await ContactoService.actualizarDatosContacto(req.params.id, titular_id, req.body);
             return res.status(200).json(resultado);
         } catch (error) {
@@ -43,7 +43,7 @@ const contactosController = {
 
     eliminarContacto: async (req, res) => {
         try {
-            const titular_id = req.user.id;
+            const titular_id = req.usuario.id;
             const resultado = await ContactoService.removerContacto(req.params.id, titular_id);
             return res.status(200).json(resultado);
         } catch (error) {
