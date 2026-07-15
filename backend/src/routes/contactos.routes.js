@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const contactosController = require('../controllers/contactos.controller');
-const { verificarToken } = require('../middlewares/auth.middleware');
+const { protegerRuta } = require('../middlewares/auth.middleware');
+const contactoController = require('../controllers/contactos.controller');
 
-router.use(verificarToken);
+router.use(protegerRuta);
 
-router.post('/', contactosController.crearContacto);          // Añadir
-router.get('/', contactosController.obtenerContactos);        // Consultar Directorio
-router.get('/:id', contactosController.obtenerContactoPorId); // Consultar uno solo
-router.put('/:id', contactosController.actualizarContacto);   // Editar
-router.delete('/:id', contactosController.eliminarContacto); // Eliminar
+router.get('/', contactoController.obtenerContactos);
+router.get('/:id', contactoController.obtenerContactoPorId);
+router.post('/', contactoController.crearContacto);
+router.put('/:id', contactoController.actualizarContacto);
+router.delete('/:id', contactoController.eliminarContacto);
 
 module.exports = router;

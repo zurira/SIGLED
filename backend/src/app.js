@@ -1,13 +1,7 @@
-// ============================================================================
-// app.js — Configuración de la aplicación Express
-// ============================================================================
-// Configura middlewares globales, prefijos de rutas, y el manejador global
-// de errores para asegurar que la app responda siempre en formato JSON.
-// ============================================================================
-
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/auth.routes');
+const contactoRoutes = require('./routes/contactos.routes');
 const { manejadorErrores } = require('./middlewares/errores.middleware');
 
 const app = express();
@@ -25,6 +19,7 @@ app.use(express.json());
 
 // Registrar rutas de autenticación
 app.use('/api/auth', authRoutes);
+app.use('/api/contactos', contactoRoutes);
 
 // Manejador global de errores (Debe ser el último middleware registrado)
 app.use(manejadorErrores);
