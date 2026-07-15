@@ -1,244 +1,341 @@
-.contactos-page-container {
-  padding: 24px;
-  background-color: #f9fafb;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ==========================================================
+   LAYOUT PRINCIPAL (Estructura de la app de la captura)
+   ========================================================== */
+.documentos-container {
+  display: flex;
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #f8fafc;
+  font-family: 'Inter', sans-serif;
 }
 
-.contactos-header {
-  margin-bottom: 24px;
+/* El contenido a la derecha del Sidebar */
+.documentos-main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 40px;
 }
 
-.figma-page-title {
-  font-size: 24px;
-  font-weight: 700;
-  color: #111827;
-  margin: 0 0 6px 0;
-}
-
-.figma-page-subtitle {
-  font-size: 14px;
-  color: #4b5563;
-  margin: 0;
-}
-
-/* Barra de Acciones Expandida sin huecos */
-.contactos-action-bar {
+/* Header Superior */
+.doc-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 32px;
+}
+
+.doc-header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #000000;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.notification-btn {
+  background: none;
+  border: none;
+  color: #0f172a;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #e2e8f0;
+  color: #0f172a;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+}
+
+/* Panel Principal de la Ficha */
+.doc-main-panel {
+  width: 100%;
+}
+
+.doc-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 32px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+/* Barra de herramientas superior (Buscador y botones) */
+.doc-toolbar {
+  display: flex;
+  align-items: center;
   gap: 16px;
   margin-bottom: 32px;
-  width: 100%;
 }
 
 .search-input-wrapper {
   position: relative;
   flex: 1;
-  max-width: 100%;
 }
 
-.search-lucide-icon {
+.search-icon {
   position: absolute;
-  left: 14px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: #9ca3af;
-  pointer-events: none;
+  color: #94a3b8;
 }
 
-.figma-search-input {
+.search-input {
   width: 100%;
-  padding: 10px 12px 10px 42px;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  font-size: 14px;
-  background-color: #ffffff;
+  padding: 14px 16px 14px 48px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  font-size: 15px;
   outline: none;
+  color: #0f172a;
+  background-color: #ffffff;
   box-sizing: border-box;
 }
 
-.figma-search-input:focus {
-  border-color: #0052cc;
+.search-input::placeholder {
+  color: #94a3b8;
 }
 
-.figma-btn-primary {
-  background-color: #0052cc;
+/* Botones de acción principales (Estilo azul Figma) */
+.gestionar-acceso-btn {
+  background-color: #0b57d0;
   color: #ffffff;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-weight: 600;
   border: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  border-radius: 8px;
+  padding: 14px 28px;
+  font-weight: 600;
   font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
   white-space: nowrap;
 }
 
-.figma-btn-primary:hover { 
-  background-color: #0747a6; 
+.gestionar-acceso-btn:hover {
+  background-color: #0842a0;
 }
 
-.btn-icon-plus {
-  font-size: 16px;
-  line-height: 1;
+.upload-global-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #0b57d0;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 28px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
 }
 
-/* Estilos de la Tabla */
-.contactos-table-wrapper {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  overflow: visible; /* Permitir que los dropdowns se desplieguen por encima */
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+.upload-global-btn:hover {
+  background-color: #0842a0;
 }
 
-.contactos-table {
+/* Tabla de Documentos / Contactos */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.doc-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
 }
 
-.contactos-table th {
-  background-color: #f8fafc;
-  padding: 14px 20px;
-  font-size: 13px;
+/* Header gris de la tabla */
+.doc-table th {
+  padding: 16px 24px;
+  color: #475569;
+  font-size: 12px;
   font-weight: 600;
-  color: #4b5563;
-  border-bottom: 1px solid #e5e7eb;
+  text-transform: uppercase;
+  background-color: #f8fafc;
+  letter-spacing: 0.5px;
 }
 
-.contactos-table td {
-  padding: 16px 20px;
-  border-bottom: 1px solid #f3f4f6;
+.doc-table th:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.doc-table th:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+/* Filas */
+.doc-table td {
+  padding: 24px;
   font-size: 14px;
-  color: #111827;
+  border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
 }
 
-.contact-info-cell {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.doc-row {
+  transition: background-color 0.15s;
 }
 
-.contact-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background-color: #eff6ff;
-  color: #2563eb;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  border: 1px solid #bfdbfe;
+.doc-row:hover {
+  background-color: #f8fafc;
 }
 
-.contact-name {
-  font-weight: 600;
-  color: #111827;
-}
-
-.contact-sub {
-  font-size: 12px;
+/* Detalles del contacto */
+.contact-profile-cell {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 4px;
-  margin-top: 2px;
 }
 
-.text-muted { color: #6b7280; }
-.text-center { text-align: center; }
+.contact-main-name {
+  font-weight: 600;
+  color: #000000;
+  font-size: 15px;
+}
+
+.contact-sub-info {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Textos de la Tabla */
+.parentesco-cell-text {
+  color: #475569;
+  font-weight: 400;
+  font-size: 15px;
+}
 
 /* Badges de Tipo de Contacto */
-.contact-badge {
+.tipo-contacto-pill {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.tipo-contacto-pill.badge-sistema {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+
+.tipo-contacto-pill.badge-notificacion {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+/* Badges de Estado de Cuenta */
+.estado-cuenta-pill {
+  font-size: 13px;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-}
-.badge-guardian { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-.badge-notif { background-color: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
-
-/* Estado de Cuenta Pills */
-.status-pill {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-.pill-verified { background-color: #e0f2fe; color: #0369a1; }
-.pill-pending { background-color: #fef3c7; color: #92400e; }
-
-.parentesco-text {
-  color: #4b5563;
-  font-weight: 500;
 }
 
-.empty-table-state {
+.estado-cuenta-pill.pill-verificado {
+  color: #16a34a;
+}
+
+.estado-cuenta-pill.pill-pendiente {
+  color: #d97706;
+}
+
+/* Acciones */
+.actions-wrapper {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+}
+
+.action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  padding: 4px;
+  transition: color 0.15s;
+}
+
+.action-btn:hover {
+  color: #000000;
+}
+
+.action-btn.delete:hover {
+  color: #ef4444;
+}
+
+/* Estados vacíos */
+.table-empty {
   text-align: center;
-  padding: 40px !important;
-  color: #9ca3af;
-  font-style: italic;
+  padding: 48px;
+  color: #64748b;
+  font-size: 15px;
 }
 
-/* Dropdown menú */
-.actions-dropdown-container {
-  position: relative;
-  display: inline-block;
-}
-
-.btn-icon-actions {
-  background: none;
-  border: none;
-  padding: 6px;
-  border-radius: 6px;
-  cursor: pointer;
-  color: #9ca3af;
-  transition: background-color 0.2s, color 0.2s;
-}
-
-.btn-icon-actions:hover {
-  background-color: #f3f4f6;
-  color: #111827;
-}
-
-.actions-dropdown-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  z-index: 100;
-  min-width: 130px;
-  padding: 4px 0;
-  margin-top: 4px;
-}
-
-.dropdown-item {
-  width: 100%;
-  padding: 8px 12px;
-  background: none;
-  border: none;
-  text-align: left;
-  font-size: 13px;
-  color: #374151;
-  cursor: pointer;
+/* Alineación horizontal del perfil (Avatar + Textos a la derecha) */
+.contact-profile-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px; /* Espacio horizontal constante */
 }
 
-.dropdown-item:hover { background-color: #f9fafb; color: #111827; }
-.text-danger { color: #ef4444 !important; }
-.text-danger:hover { background-color: #fef2f2; }
+/* Avatar circular del Figma */
+.contact-avatar-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0; /* Evita que el círculo se deforme */
+  border: 1px solid #e2e8f0;
+}
+
+/* Caja de textos de información del contacto */
+.contact-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contact-main-name {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.contact-sub-info {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.telephone-highlight {
+  color: #475569;
+  font-weight: 500;
+}
