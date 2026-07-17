@@ -54,7 +54,6 @@ const Sidebar = ({ onLogout }) => {
                 key={item.name}
                 onClick={() => {
                   if (item.comingSoon) {
-                    // Acción para módulos no listos si lo deseas, o simplemente navegar
                     navigate(item.path);
                   } else {
                     navigate(item.path);
