@@ -1,8 +1,6 @@
 const pool = require('../config/db');
 
-/**
- * Insertar registro de identidad vinculado a un documento (Transaccional)
- */
+
 async function crearIdentidad(documentoId, tipoDocumentoId, conn = null) {
   const c = conn || pool;
   await c.execute(
@@ -11,13 +9,10 @@ async function crearIdentidad(documentoId, tipoDocumentoId, conn = null) {
   );
 }
 
-/**
- * Listar documentos de identidad con checklist.
- * Corregido: Se consulta el archivo desde la tabla 'archivos' usando LEFT JOIN.
- */
+
 async function listarIdentidad(usuarioId) {
   const [docs] = await pool.execute(
-      `SELECT d.id, d.titulo, d.descripcion, d.publicado, d.estado_documento, d.creado_en,
+      `SELECT d.id, d.titulo, d.descripcion, d.publicado, d.estado_documento, d.creado_en, d.fecha_vencimiento,
               a.ruta_almacenamiento AS archivo_path, a.tamano_bytes, a.tipo_mime,
               i.tipo_documento_id, tdi.nombre AS tipo_nombre,
               i.curp_texto, i.nombre_padre, i.nombre_madre

@@ -210,3 +210,26 @@ export const deleteDocumentSafe = async (documentoId) => {
   return res.data;
 };
 
+export const requiereVencimiento = (tipoDocumentoId) => {
+  const id = Number(tipoDocumentoId);
+  return [3, 4, 6].includes(id); // 3: INE, 4: Pasaporte, 6: Visa
+};
+
+// ─── Finanzas Individual Files ──────────────────────────────────────────────
+export const addFinanzaArchivo = async (documentoId, formData) => {
+  const res = await api.post(`/documentos/finanzas/${documentoId}/archivos`, formData, multipartConfig);
+  return res.data;
+};
+
+export const replaceFinanzaArchivo = async (documentoId, archivoId, formData) => {
+  const res = await api.put(`/documentos/finanzas/${documentoId}/archivos/${archivoId}`, formData, multipartConfig);
+  return res.data;
+};
+
+export const deleteFinanzaArchivo = async (documentoId, archivoId) => {
+  const res = await api.delete(`/documentos/finanzas/${documentoId}/archivos/${archivoId}`);
+  return res.data;
+};
+
+
+

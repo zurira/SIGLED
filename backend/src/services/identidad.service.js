@@ -38,6 +38,8 @@ class IdentidadService {
 
       const categoriaId = await documentoModel.obtenerCategoriaId('IDENTIDAD');
 
+      const cleanVencimiento = (fecha_vencimiento && fecha_vencimiento !== 'null' && fecha_vencimiento !== 'undefined' && fecha_vencimiento !== '') ? fecha_vencimiento : null;
+
       // Creamos el documento base genérico dentro de la transacción
       const documentoId = await documentosService.crearDocumentoBase({
         usuario_id: usuarioId,
@@ -45,7 +47,7 @@ class IdentidadService {
         titulo,
         descripcion,
         estado_documento: estado_documento || 'borrador',
-        fecha_vencimiento: fecha_vencimiento || null
+        fecha_vencimiento: cleanVencimiento
       }, file, connection);
 
       // Guardamos la relación específica en la tabla 'identidad'
@@ -74,12 +76,16 @@ class IdentidadService {
     try {
       await connection.beginTransaction();
 
+      const cleanVencimiento = fecha_vencimiento !== undefined 
+        ? ((fecha_vencimiento && fecha_vencimiento !== 'null' && fecha_vencimiento !== 'undefined' && fecha_vencimiento !== '') ? fecha_vencimiento : null)
+        : undefined;
+
       // Actualizamos los campos genéricos del documento base
       await documentosService.actualizarDocumentoBase(documentoId, usuarioId, {
         titulo,
         descripcion,
         estado_documento,
-        fecha_vencimiento: fecha_vencimiento !== undefined ? fecha_vencimiento : undefined
+        fecha_vencimiento: cleanVencimiento
       }, file, connection);
 
       // Actualizamos los campos específicos en la tabla identidad

@@ -161,7 +161,23 @@ async function ejecutarMigraciones() {
       WHERE publicado = FALSE AND estado_documento = 'borrador'
     `);
 
+    // ── Tabla: finanzas_archivos (múltiples contratos por cuenta) ──
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS finanzas_archivos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        finanza_id INT NOT NULL,
+        tipo_doc ENUM('CONTRATO', 'OTRO') NOT NULL DEFAULT 'CONTRATO',
+        titulo VARCHAR(255) NOT NULL,
+        ruta_almacenamiento VARCHAR(500) NOT NULL,
+        nombre_archivo VARCHAR(255) NOT NULL,
+        creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (finanza_id) REFERENCES finanzas(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    console.log('  ✅ Tabla finanzas_archivos lista (múltiples contratos)');
+
     console.log('✅ Migraciones completadas correctamente.');
+
   } catch (error) {
     console.error('❌ Error durante las migraciones:', error.message);
     // No lanzar el error — el servidor puede continuar con tablas existentes

@@ -41,6 +41,11 @@ router.post('/finanzas',                 handleUpload, finanzasCtrl.registrar);
 router.get('/finanzas/:documentoId',     finanzasCtrl.obtener);
 router.put('/finanzas/:documentoId',     handleUpload, finanzasCtrl.actualizar);
 router.delete('/finanzas/:id',           finanzasCtrl.eliminar);
+// Archivos individuales por cuenta
+router.post('/finanzas/:documentoId/archivos',              handleUpload, finanzasCtrl.subirArchivo);
+router.put('/finanzas/:documentoId/archivos/:archivoId',    handleUpload, finanzasCtrl.reemplazarArchivo);
+router.delete('/finanzas/:documentoId/archivos/:archivoId', finanzasCtrl.eliminarArchivo);
+
 
 // ─── Bienes ───────────────────────────────────────────────────────────────
 router.get('/bienes',                        bienesCtrl.listar);
