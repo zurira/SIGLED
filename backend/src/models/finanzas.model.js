@@ -6,11 +6,13 @@ const { encriptar, desencriptar } = require('../utils/cripto.util');
  */
 async function crearFinanza(documentoId, datos) {
   const {
-    banco, numero_cuenta, clabe, correo_asociado, telefono_asociado,
-    usuario_movil, contrasena_movil, usuario_pc, contrasena_pc,
-    tarjeta_debito_num, tarjeta_debito_vence,
-    tarjeta_credito_num, tarjeta_credito_vence,
-    tipo_cuenta_id,
+    banco = '', numero_cuenta = '', clabe = '',
+    correo_asociado = '', telefono_asociado = '',
+    usuario_movil = '', contrasena_movil = '',
+    usuario_pc = '', contrasena_pc = '',
+    tarjeta_debito_num = '', tarjeta_debito_vence,
+    tarjeta_credito_num = '', tarjeta_credito_vence,
+    tipo_cuenta_id = 1,
   } = datos;
 
   const [result] = await pool.execute(
@@ -25,20 +27,20 @@ async function crearFinanza(documentoId, datos) {
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       documentoId,
-      banco,
-      encriptar(numero_cuenta),
-      encriptar(clabe),
-      correo_asociado,
-      telefono_asociado,
-      encriptar(usuario_movil),
-      encriptar(contrasena_movil),
-      encriptar(usuario_pc),
-      encriptar(contrasena_pc),
-      encriptar(tarjeta_debito_num),
+      banco || '',
+      encriptar(numero_cuenta || ''),
+      encriptar(clabe || ''),
+      correo_asociado || '',
+      telefono_asociado || '',
+      encriptar(usuario_movil || ''),
+      encriptar(contrasena_movil || ''),
+      encriptar(usuario_pc || ''),
+      encriptar(contrasena_pc || ''),
+      encriptar(tarjeta_debito_num || ''),
       tarjeta_debito_vence || null,
-      encriptar(tarjeta_credito_num),
+      encriptar(tarjeta_credito_num || ''),
       tarjeta_credito_vence || null,
-      tipo_cuenta_id,
+      tipo_cuenta_id || 1,
     ]
   );
   return result.insertId;
@@ -76,10 +78,11 @@ async function obtenerFinanza(documentoId) {
  */
 async function actualizarFinanza(finanzaId, datos) {
   const {
-    correo_asociado, telefono_asociado,
-    usuario_movil, contrasena_movil, usuario_pc, contrasena_pc,
-    tarjeta_debito_num, tarjeta_debito_vence,
-    tarjeta_credito_num, tarjeta_credito_vence,
+    correo_asociado = '', telefono_asociado = '',
+    usuario_movil = '', contrasena_movil = '',
+    usuario_pc = '', contrasena_pc = '',
+    tarjeta_debito_num = '', tarjeta_debito_vence,
+    tarjeta_credito_num = '', tarjeta_credito_vence,
   } = datos;
 
   await pool.execute(
@@ -91,11 +94,16 @@ async function actualizarFinanza(finanzaId, datos) {
        tarjeta_credito_num_cifrado = ?, tarjeta_credito_vence = ?
      WHERE id = ?`,
     [
-      correo_asociado, telefono_asociado,
-      encriptar(usuario_movil), encriptar(contrasena_movil),
-      encriptar(usuario_pc), encriptar(contrasena_pc),
-      encriptar(tarjeta_debito_num), tarjeta_debito_vence || null,
-      encriptar(tarjeta_credito_num), tarjeta_credito_vence || null,
+      correo_asociado || '',
+      telefono_asociado || '',
+      encriptar(usuario_movil || ''),
+      encriptar(contrasena_movil || ''),
+      encriptar(usuario_pc || ''),
+      encriptar(contrasena_pc || ''),
+      encriptar(tarjeta_debito_num || ''),
+      tarjeta_debito_vence || null,
+      encriptar(tarjeta_credito_num || ''),
+      tarjeta_credito_vence || null,
       finanzaId,
     ]
   );
@@ -109,13 +117,15 @@ async function actualizarFinanza(finanzaId, datos) {
 async function guardarBeneficiarios(finanzaId, beneficiarios) {
   await pool.execute(`DELETE FROM finanzas_beneficiarios WHERE finanza_id = ?`, [finanzaId]);
   for (const b of beneficiarios) {
+    if (!b.nombre) continue; // skip empty rows
     await pool.execute(
       `INSERT INTO finanzas_beneficiarios (finanza_id, nombre, parentesco, porcentaje)
        VALUES (?, ?, ?, ?)`,
-      [finanzaId, b.nombre, b.parentesco, b.porcentaje]
+      [finanzaId, b.nombre, b.parentesco || '', b.porcentaje ?? null]
     );
   }
 }
+
 
 async function listarBeneficiarios(finanzaId) {
   const [rows] = await pool.execute(
@@ -188,6 +198,67 @@ async function clabeExiste(clabe, excluirDocumentoId = null) {
   return rows.some((r) => desencriptar(r.clabe_cifrada) === clabe);
 }
 
+
+// ─── Archivos (Contratos / Otros documentos) ──────────────────────────────
+
+async function agregarArchivo(finanzaId, datos) {
+  const { tipo_doc, titulo, ruta_almacenamiento, nombre_archivo } = datos;
+  const [result] = await pool.execute(
+    `INSERT INTO finanzas_archivos (finanza_id, tipo_doc, titulo, ruta_almacenamiento, nombre_archivo)
+     VALUES (?, ?, ?, ?, ?)`,
+    [finanzaId, tipo_doc || 'CONTRATO', titulo, ruta_almacenamiento, nombre_archivo]
+  );
+  return result.insertId;
+}
+
+async function listarArchivos(finanzaId) {
+  const [rows] = await pool.execute(
+    `SELECT * FROM finanzas_archivos WHERE finanza_id = ? ORDER BY creado_en ASC`,
+    [finanzaId]
+  );
+  return rows;
+}
+
+async function eliminarArchivo(archivoId) {
+  await pool.execute(`DELETE FROM finanzas_archivos WHERE id = ?`, [archivoId]);
+}
+
+async function reemplazarArchivo(archivoId, datos) {
+  const { titulo, ruta_almacenamiento, nombre_archivo } = datos;
+  await pool.execute(
+    `UPDATE finanzas_archivos SET titulo = ?, ruta_almacenamiento = ?, nombre_archivo = ? WHERE id = ?`,
+    [titulo, ruta_almacenamiento, nombre_archivo, archivoId]
+  );
+}
+
+// ─── Listado con cuenta enmascarada ────────────────────────────────────────
+
+async function listarConMascara(usuarioId) {
+  const [rows] = await pool.execute(
+    `SELECT d.id AS documento_id, d.estado_documento, d.publicado,
+            f.id AS finanza_id, f.banco, f.tipo_cuenta_id,
+            f.numero_cuenta_cifrado, f.clabe_cifrada,
+            tc.nombre AS tipo_cuenta
+     FROM documentos d
+     JOIN categorias c ON c.id = d.categoria_id AND c.nombre = 'FINANZAS'
+     JOIN finanzas f ON f.documento_id = d.id
+     JOIN tipos_cuenta_financiera tc ON tc.id = f.tipo_cuenta_id
+     WHERE d.usuario_id = ?
+     ORDER BY d.creado_en DESC`,
+    [usuarioId]
+  );
+  return rows.map(r => ({
+    ...r,
+    id: r.documento_id,
+    numero_cuenta_masked: desencriptar(r.numero_cuenta_cifrado)?.slice(-4)
+      ? `**** **** **** ${desencriptar(r.numero_cuenta_cifrado).slice(-4)}`
+      : '****',
+    clabe_masked: desencriptar(r.clabe_cifrada)?.slice(-4)
+      ? `**** **** **** **** ${desencriptar(r.clabe_cifrada).slice(-4)}`
+      : '****',
+  }));
+}
+
 module.exports = {
   crearFinanza,
   obtenerFinanza,
@@ -197,4 +268,10 @@ module.exports = {
   guardarInversiones,
   listarInversiones,
   clabeExiste,
+  agregarArchivo,
+  listarArchivos,
+  eliminarArchivo,
+  reemplazarArchivo,
+  listarConMascara,
 };
+

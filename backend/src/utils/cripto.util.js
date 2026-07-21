@@ -14,7 +14,7 @@ const IV_LENGTH = 16; // AES requiere 16 bytes de IV
  * @returns {string} Texto cifrado.
  */
 function encriptar(text) {
-  if (!text) return null;
+  if (!text) return '';   // cadena vacía para campos NOT NULL
   const iv = crypto.randomBytes(IV_LENGTH);
   const cipher = crypto.createCipheriv(ALGORITHM, KEY, iv);
   let encrypted = cipher.update(text, 'utf8', 'hex');
