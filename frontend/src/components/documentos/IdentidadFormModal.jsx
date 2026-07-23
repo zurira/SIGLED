@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { X, CloudUpload, Folder, Trash2, Eye, RefreshCw, Upload } from 'lucide-react';
+import { X, CloudUpload, Folder, Trash2, Eye, RefreshCw, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
 import { getPerfil } from '../../services/perfil.service';
 import { requiereVencimiento } from '../../services/documentos.service';
 import '../../css/IdentidadFormModal.css';
@@ -33,6 +33,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
   const [uploadingType, setUploadingType] = useState(null);
   const [padreNombre, setPadreNombre] = useState('No registrado');
   const [madreNombre, setMadreNombre] = useState('No registrado');
+  const [alertMessage, setAlertMessage] = useState(null);
 
   const isEditMode = documentosIniciales.length > 0;
 
@@ -144,7 +145,8 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
     if (doc.fileObj) {
       onPreviewCustom({ nombre_archivo: doc.nombre, url: URL.createObjectURL(doc.fileObj) });
     } else {
-      onPreviewCustom({ nombre_archivo: doc.nombre, url: `http://localhost:4000${doc.ruta_almacenamiento}` });
+      const storageBase = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
+      onPreviewCustom({ nombre_archivo: doc.nombre, url: `${storageBase}${doc.ruta_almacenamiento}` });
     }
   };
 
@@ -159,17 +161,17 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
 
   const executeReplaceFile = (file) => {
     if (!file || !replacingDocId) return;
-    
+
     const docToReplace = filesState.find(f => f.id === replacingDocId);
     if (!docToReplace) return;
-    
+
     const tipoId = docToReplace.tipo_documento_id;
     const vencimiento = docToReplace.fecha_vencimiento || '';
-    
+
     if (!String(replacingDocId).startsWith('queue-')) {
       setFilesToDelete(prev => [...prev, replacingDocId]);
     }
-    
+
     const nuevo = {
       id: `queue-${Date.now()}-${Math.random()}`,
       nombre: file.name,
@@ -177,18 +179,19 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
       fileObj: file,
       fecha_vencimiento: vencimiento
     };
-    
+
     setFilesState(prev => prev.map(f => f.id === replacingDocId ? nuevo : f));
     setReplacingDocId(null);
   };
 
   const handleSave = (estado) => {
     const isDraft = estado === 'draft';
+    setAlertMessage(null);
 
     // ── BORRADOR: solo exige que haya al menos un archivo subido ──
     if (isDraft) {
       if (filesState.length === 0) {
-        alert('Debes subir al menos un documento antes de guardar el borrador.');
+        setAlertMessage({ type: 'error', text: 'Debes subir al menos un documento antes de guardar el borrador.' });
         return;
       }
       // Validar fechas de vencimiento solo de los archivos ya cargados que las requieran
@@ -198,7 +201,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
         if (requiereVencimiento(doc.tipo_documento_id) && doc.fecha_vencimiento) {
           const expDate = new Date(doc.fecha_vencimiento + 'T00:00:00');
           if (!isNaN(expDate.getTime()) && expDate <= today) {
-            alert(`La fecha de vencimiento para ${getTipoLabel(doc.tipo_documento_id)} debe ser mayor a la fecha actual.`);
+            setAlertMessage({ type: 'error', text: `La fecha de vencimiento para ${getTipoLabel(doc.tipo_documento_id)} debe ser mayor a la fecha actual.` });
             return;
           }
         }
@@ -210,29 +213,29 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
     // ── PUBLICAR: validación completa ──
 
     // 1. Documentos obligatorios
-    const hasActa     = filesState.some(f => Number(f.tipo_documento_id) === 1);
+    const hasActa = filesState.some(f => Number(f.tipo_documento_id) === 1);
     const hasCurpFile = filesState.some(f => Number(f.tipo_documento_id) === 2);
     const hasIdOficial = filesState.some(f =>
       [3, 4, 5, 6, 7, 8, 9, 10, 11].includes(Number(f.tipo_documento_id))
     );
 
     if (!hasActa) {
-      alert('El Acta de Nacimiento es obligatoria para publicar.');
+      setAlertMessage({ type: 'error', text: '❌ El Acta de Nacimiento es obligatoria para publicar.' });
       return;
     }
     if (!hasCurpFile || !curpTexto) {
-      alert('La CURP es obligatoria para publicar: sube el archivo e ingresa los 18 caracteres.');
+      setAlertMessage({ type: 'error', text: '❌ La CURP es obligatoria para publicar: sube el archivo e ingresa los 18 caracteres.' });
       return;
     }
     if (!hasIdOficial) {
-      alert('Debes subir al menos una identificación oficial (INE, Pasaporte, Visa, etc.) para publicar.');
+      setAlertMessage({ type: 'error', text: '❌ Debes subir al menos una identificación oficial (INE, Pasaporte, Visa, etc.) para publicar.' });
       return;
     }
 
     // 2. Formato CURP
     const curpRegex = /^[A-Z0-9]{18}$/i;
     if (!curpRegex.test(curpTexto)) {
-      alert('La CURP debe tener exactamente 18 caracteres alfanuméricos.');
+      setAlertMessage({ type: 'error', text: '❌ La CURP debe tener exactamente 18 caracteres alfanuméricos.' });
       return;
     }
 
@@ -242,12 +245,12 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
     for (const doc of filesState) {
       if (requiereVencimiento(doc.tipo_documento_id)) {
         if (!doc.fecha_vencimiento) {
-          alert(`La fecha de vencimiento es obligatoria para: ${getTipoLabel(doc.tipo_documento_id)}`);
+          setAlertMessage({ type: 'error', text: `❌ La fecha de vencimiento es obligatoria para: ${getTipoLabel(doc.tipo_documento_id)}` });
           return;
         }
         const expDate = new Date(doc.fecha_vencimiento + 'T00:00:00');
         if (isNaN(expDate.getTime()) || expDate <= today) {
-          alert(`La fecha de vencimiento para ${getTipoLabel(doc.tipo_documento_id)} debe ser mayor a la fecha actual.`);
+          setAlertMessage({ type: 'error', text: `❌ La fecha de vencimiento para ${getTipoLabel(doc.tipo_documento_id)} debe ser mayor a la fecha actual.` });
           return;
         }
       }
@@ -345,6 +348,8 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
 
             {/* ZONA DE CARGA PARA AMBOS MODOS (ADD / EDIT) */}
             {isEditMode && filesState.length > 0 && <hr className="ident-upload-divider" />}
+
+            {/* ZONA DE DOCUMENTOS */}
             <div className="form-group">
               <label className="form-label">{isEditMode ? 'Agregar más documentos' : 'Archivo a subir*'}</label>
               <select
@@ -360,6 +365,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
               </select>
             </div>
 
+            {/* Campo de CURP: solo si el tipo seleccionado es CURP (id=2) */}
             {documentType === '2' && (
               <div className="form-group" style={{ marginTop: '12px' }}>
                 <label className="form-label">CURP (18 caracteres)*</label>
@@ -371,6 +377,11 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
                   value={curpTexto}
                   onChange={(e) => setCurpTexto(e.target.value.toUpperCase())}
                 />
+                {curpTexto && !/^[A-Z0-9]{18}$/i.test(curpTexto) && (
+                  <p style={{ fontSize: '0.78rem', color: '#dc2626', marginTop: '6px', margin: '6px 0 0 0' }}>
+                    ⚠️ La CURP debe tener exactamente 18 caracteres alfanuméricos
+                  </p>
+                )}
               </div>
             )}
 
@@ -386,6 +397,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
               </div>
             )}
 
+            {/* Dropzone: bloqueado si tipo=CURP y texto no válido aún */}
             {documentType === '' ? (
               <div
                 className="dropzone-area"
@@ -398,6 +410,20 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
                   </div>
                   <p className="dropzone-text-main">Haz clic para cargar</p>
                   <p className="dropzone-text-sub">Soporta PDF, JPG, PNG (máx. 10MB)</p>
+                </div>
+              </div>
+            ) : documentType === '2' && !/^[A-Z0-9]{18}$/i.test(curpTexto) ? (
+              <div
+                className="dropzone-area"
+                style={{ marginTop: '16px', opacity: 0.5, cursor: 'not-allowed' }}
+                onClick={() => alert('Ingresa los 18 caracteres de tu CURP antes de subir el archivo.')}
+              >
+                <div className="dropzone-content">
+                  <div className="upload-icon-wrapper">
+                    <CloudUpload size={24} className="upload-icon" />
+                  </div>
+                  <p className="dropzone-text-main">Completa la CURP primero</p>
+                  <p className="dropzone-text-sub">Escribe los 18 caracteres de la CURP para habilitar la carga</p>
                 </div>
               </div>
             ) : (
@@ -454,8 +480,8 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
           {/* PANEL DERECHO */}
           <div className="modal-right-panel">
             <div className="status-section">
-              <h3 className="section-title">TU ARCHIVERO</h3>
-              <p className="archivero-subtitle">Guarda tus recibos y pagos para llevar un mejor control</p>
+              <h3 className="section-title">ESTADO DE COMPLETITUD</h3>
+              <p className="archivero-subtitle">Verificar qué documentos se han agregado</p>
               <ul className="requirements-list">
                 {requisitos.map((req, idx) => (
                   <li key={idx} className="requirement-item">
@@ -519,8 +545,21 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
         </div>
 
         <div className="modal-footer">
-          <button className="btn-draft" onClick={() => handleSave('draft')}>Guardar como Borrador</button>
-          <button className="btn-publish" onClick={() => handleSave('published')}>Publicar documento</button>
+          {alertMessage && (
+            <div className={`ident-alert-banner ${alertMessage.type}`}>
+              <span className="ident-alert-banner-icon">
+                {alertMessage.type === 'error' && <AlertCircle size={18} />}
+                {alertMessage.type === 'warning' && <AlertCircle size={18} />}
+                {alertMessage.type === 'success' && <CheckCircle size={18} />}
+                {alertMessage.type === 'info' && <Info size={18} />}
+              </span>
+              <span>{alertMessage.text}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <button className="btn-draft" onClick={() => handleSave('draft')}>Guardar como Borrador</button>
+            <button className="btn-publish" onClick={() => handleSave('published')}>Publicar documento</button>
+          </div>
         </div>
       </div>
     </div>
