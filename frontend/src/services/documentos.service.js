@@ -100,6 +100,28 @@ export const deleteBien = async (id) => {
   return res.data;
 };
 
+// ─── Servicios de Bienes ──────────────────────────────────────────────────
+export const getServicios = async (inmuebleId) => {
+  const res = await api.get(`/documentos/bienes/${inmuebleId}/servicios`);
+  return res.data;
+};
+
+export const addServicio = async (inmuebleId, servicioData) => {
+  const res = await api.post(`/documentos/bienes/${inmuebleId}/servicios`, servicioData);
+  return res.data;
+};
+
+
+export const updateServicio = async (inmuebleId, servicioId, servicioData) => {
+  const res = await api.put(`/documentos/bienes/${inmuebleId}/servicios/${servicioId}`, servicioData);
+  return res.data;
+};
+
+export const deleteServicio = async (inmuebleId, servicioId) => {
+  const res = await api.delete(`/documentos/bienes/${inmuebleId}/servicios/${servicioId}`);
+  return res.data;
+};
+
 // ─── Fiscal ───────────────────────────────────────────────────────────────
 export const getFiscales = async () => {
   const res = await api.get('/documentos/fiscal');

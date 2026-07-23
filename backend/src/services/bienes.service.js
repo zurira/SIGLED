@@ -35,27 +35,13 @@ async function registrarInmueble(usuarioId, body, file) {
   const {
     tipo_bienes_inmuebles,
     titulo_propiedad,
-    tipo_obra
   } = body;
-
-  // Para tipos que no son terrenos ni construcción en proceso, requerir al menos un servicio
-  const serviciosRequeridos = ['RESIDENCIAL', 'COMERCIAL_INDUSTRIAL', 'TERRENOS_PARCELAS'];
-  if (serviciosRequeridos.includes(tipo_bienes_inmuebles)) {
-    const servicios = [
-      body.servicio_agua, body.servicio_luz,
-      body.servicio_internet_tel, body.servicio_predial, body.servicio_gas,
-    ];
-    const hayServicio = servicios.some(s => s === 'true' || s === true);
-    if (!hayServicio && tipo_bienes_inmuebles !== 'TERRENOS_PARCELAS') {
-      throw { status: 400, message: 'Selecciona al menos un servicio disponible para esta propiedad.' };
-    }
-  }
 
   const categoriaId = await documentoModel.obtenerCategoriaId('BIENES');
   const archivoData = buildArchivoData(file);
 
   // Título dinámico según el subtipo
-  const tituloDoc = titulo_propiedad || tipo_obra || 'Bien Inmueble';
+  const tituloDoc = titulo_propiedad || 'Bien Inmueble';
 
   const documentoId = await documentoModel.crearDocumento(
     usuarioId, categoriaId, tituloDoc, null, archivoData
@@ -120,8 +106,8 @@ async function registrarMueble(usuarioId, body, file) {
 }
 
 async function registrarRecibo(usuarioId, body, file) {
-  const { bien_inmueble_id, tipo_servicio, periodo_facturacion } = body;
-  if (!bien_inmueble_id || !tipo_servicio || !periodo_facturacion) {
+  const { bien_id, tipo_bien, tipo_servicio, periodo_facturacion } = body;
+  if (!bien_id || !tipo_servicio || !periodo_facturacion) {
     throw { status: 400, message: 'Faltan campos obligatorios para el recibo.' };
   }
   const categoriaId = await documentoModel.obtenerCategoriaId('BIENES');
@@ -129,7 +115,7 @@ async function registrarRecibo(usuarioId, body, file) {
   const documentoId = await documentoModel.crearDocumento(
     usuarioId, categoriaId, `Recibo ${tipo_servicio} - ${periodo_facturacion}`, null, archivoData
   );
-  await bienesModel.crearRecibo(documentoId, bien_inmueble_id, body);
+  await bienesModel.crearRecibo(documentoId, bien_id, tipo_bien, body);
   return documentoId;
 }
 
@@ -152,12 +138,9 @@ async function obtener(documentoId, usuarioId) {
   // Obtener archivos asociados al documento
   const archivos = await documentoModel.listarArchivos(documentoId);
   
-  // Adjuntar recibos si es inmueble
-  if (bien.tipo_bien === 'INMUEBLE') {
-    const recibos = await bienesModel.listarRecibos(bien.id);
-    return { ...bien, archivos, recibos };
-  }
-  return { ...bien, archivos };
+  // Obtener recibos para ambos tipos
+  const recibos = await bienesModel.listarRecibos(bien.id, bien.tipo_bien);
+  return { ...bien, archivos, recibos };
 }
 
 // ─── Actualizar bien inmueble ─────────────────────────────────────────────
@@ -178,7 +161,8 @@ async function actualizarInmueble(documentoId, usuarioId, body, file) {
   await bienesModel.actualizarInmueble(bien.id, body);
 
   if (body.estado_documento) {
-    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    const esPublicado = body.estado_documento === 'publicado';
+    await documentoModel.actualizarPublicado(documentoId, usuarioId, esPublicado);
   }
 }
 
@@ -200,12 +184,45 @@ async function actualizarMueble(documentoId, usuarioId, body, file) {
   await bienesModel.actualizarMueble(bien.id, body);
 
   if (body.estado_documento) {
-    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    const esPublicado = body.estado_documento === 'publicado';
+    await documentoModel.actualizarPublicado(documentoId, usuarioId, esPublicado);
   }
+}
+
+// ─── Servicios de Bienes ──────────────────────────────────────────────────
+
+async function listarServicios(bienInmuebleId) {
+  return bienesModel.listarServicios(bienInmuebleId);
+}
+
+async function registrarServicio(bienInmuebleId, body) {
+  const { tipo_servicio, periodo_facturacion, monto, fecha_corte_notificacion } = body;
+  
+  if (!tipo_servicio || !periodo_facturacion || !monto) {
+    throw { status: 400, message: 'Faltan campos obligatorios para el servicio.' };
+  }
+
+  const servicioId = await bienesModel.crearServicio(bienInmuebleId, body);
+  return servicioId;
+}
+
+async function actualizarServicio(servicioId, body) {
+  const { tipo_servicio, periodo_facturacion, monto } = body;
+  
+  if (!tipo_servicio || !periodo_facturacion || !monto) {
+    throw { status: 400, message: 'Faltan campos obligatorios para el servicio.' };
+  }
+
+  await bienesModel.actualizarServicio(servicioId, body);
+}
+
+async function eliminarServicio(servicioId) {
+  await bienesModel.eliminarServicio(servicioId);
 }
 
 module.exports = {
   listar, registrarInmueble, registrarMueble, registrarRecibo,
   listarRecibos, eliminar,
   obtener, actualizarInmueble, actualizarMueble,
+  listarServicios, registrarServicio, actualizarServicio, eliminarServicio,
 };

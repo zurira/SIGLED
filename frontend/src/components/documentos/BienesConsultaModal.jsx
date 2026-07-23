@@ -17,6 +17,7 @@ const BienesConsultaModal = ({
 
   const esInmueble = bienDetalle.tipo_bien === 'INMUEBLE';
   const archivos = bienDetalle.archivos || [];
+  const recibos = bienDetalle.recibos || [];
 
   const handlePreviewFile = (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
@@ -86,7 +87,7 @@ const BienesConsultaModal = ({
                   <div className="bie-c-field">
                     <span className="bie-c-field-label">Valor Estimado</span>
                     <span className="bie-c-field-value">
-                      ${bienDetalle.valor_estimado ? bienDetalle.valor_estimado : 'No especificado'}
+                      ${bienDetalle.valor_estimado ? bienDetalle.valor_estimado.toLocaleString('es-MX') : 'No especificado'}
                     </span>
                   </div>
                   <div className="bie-c-field" style={{ gridColumn: '1 / -1' }}>
@@ -166,6 +167,39 @@ const BienesConsultaModal = ({
               </div>
             )}
           </div>
+
+          {/* Sección 3: Recibos y Comprobantes */}
+          {recibos.length > 0 && (
+            <>
+              <hr className="bie-c-divider" />
+              <div className="bie-c-section">
+                <p className="bie-c-section-title">RECIBOS Y COMPROBANTES DE SERVICIOS</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {recibos.map(r => (
+                    <div key={r.id} className="bie-c-file-card">
+                      <span className="bie-c-file-icon">🧾</span>
+                      <div className="bie-c-file-info">
+                        <span className="bie-c-file-name" title={r.nombre_archivo || r.titulo}>{r.nombre_archivo || r.titulo}</span>
+                        <span className="bie-c-file-meta">
+                          Servicio: {r.tipo_servicio} - Período: {r.periodo_facturacion}
+                        </span>
+                      </div>
+                      <div className="bie-c-file-actions">
+                        <button type="button" className="bie-c-btn-action bie-c-btn-action--view"
+                          title="Vista Previa" onClick={e => handlePreviewFile(e, r)}>
+                          <Eye size={15} />
+                        </button>
+                        <button type="button" className="bie-c-btn-action"
+                          title="Descargar" onClick={() => handleDownloadFile(r)}>
+                          <Download size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
         </div>{/* fin body */}
 

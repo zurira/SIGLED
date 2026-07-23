@@ -15,9 +15,10 @@ import PrevisionFormModal from '../components/documentos/PrevisionFormModal';
 import PrevisionConsultaModal from '../components/documentos/PrevisionConsultaModal';
 import TestamentoFormModal from '../components/documentos/TestamentoFormModal';
 import TestamentoConsultaModal from '../components/documentos/TestamentoConsultaModal';
+import ServiciosModal from '../components/documentos/ServiciosModal';
 import VaultFormModal from '../components/documentos/VaultFormModal';
 import FilePreviewModal from '../components/documentos/FilePreviewModal';
-import { Search, Upload, Edit3, Eye, Trash2, ChevronLeft, ChevronRight, Bell, User, Plus, X } from 'lucide-react';
+import { Search, Upload, Edit3, Eye, Trash2, ChevronLeft, ChevronRight, Bell, User, Plus, X, Receipt } from 'lucide-react';
 import {
   getIdentidad, addIdentidad, updateIdentidad, deleteIdentidad,
   getFinanzas, addFinanza, updateFinanza, getFinanzaDetail, deleteFinanza,
@@ -27,6 +28,7 @@ import {
   getInformativos, addInformativo, getInformativoDetail, updateInformativo, deleteInformativo,
   getPrevision, addSeguro, addAfore, getPrevisionDetail, updateSeguro, updateAfore, deletePrevision,
   getTestamentos, addTestamento, updateTestamento, deleteTestamento,
+  getServicios, addServicio, updateServicio, deleteServicio,
 } from '../services/documentos.service';
 
 import { useToast } from '../context/ToastContext';
@@ -35,13 +37,13 @@ import '../css/DocumentosPage.css';
 
 /* ── Config de categorías ── */
 const categorias = [
-  { id: 'Identidad',    label: 'Identidad' },
-  { id: 'Finanzas',     label: 'Finanzas' },
-  { id: 'Bienes',       label: 'Bienes' },
-  { id: 'Fiscal',       label: 'Fiscal' },
+  { id: 'Identidad', label: 'Identidad' },
+  { id: 'Finanzas', label: 'Finanzas' },
+  { id: 'Bienes', label: 'Bienes' },
+  { id: 'Fiscal', label: 'Fiscal' },
   { id: 'Informativos', label: 'Informativos' },
-  { id: 'Proteccion',   label: 'Protección y previsión' },
-  { id: 'Testamento',   label: 'Testamento' },
+  { id: 'Proteccion', label: 'Protección y previsión' },
+  { id: 'Testamento', label: 'Testamento' },
 ];
 
 /* ── Helpers para etiquetas de tabla por categoría ── */
@@ -63,8 +65,8 @@ const getNombreRegistro = (doc, tab) => {
       return doc.aseguradora
         ? `Seguro — ${doc.aseguradora}`
         : doc.afore_nombre
-        ? `AFORE — ${doc.afore_nombre}`
-        : 'Previsión';
+          ? `AFORE — ${doc.afore_nombre}`
+          : 'Previsión';
     case 'Testamento':
       return `Testamento ${doc.tipo_testamento || ''} — ${doc.lugar_firma || ''}`;
     default:
@@ -132,6 +134,12 @@ const DocumentosPage = () => {
   const [isPreConsultaOpen, setIsPreConsultaOpen] = useState(false);
   const [preDetallePrevision, setPreDetallePrevision] = useState(null);
 
+  // Servicios Modal
+  const [isServiciosOpen, setIsServiciosOpen] = useState(false);
+  const [serviciosTargetBien, setServiciosTargetBien] = useState(null);
+  const [serviciosMode, setServiciosMode] = useState('add');
+  const [serviciosTargetServicio, setServiciosTargetServicio] = useState(null);
+
 
   // Custom Confirmation Modal
   const [confirmModal, setConfirmModal] = useState({
@@ -145,30 +153,30 @@ const DocumentosPage = () => {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
 
   // ── Patrimonio ────────────────────────────────────────────────────────────
-  const [isPatFormOpen,     setIsPatFormOpen]     = useState(false);
-  const [patFormMode,       setPatFormMode]       = useState('add');
-  const [patTargetBien,     setPatTargetBien]     = useState(null);
+  const [isPatFormOpen, setIsPatFormOpen] = useState(false);
+  const [patFormMode, setPatFormMode] = useState('add');
+  const [patTargetBien, setPatTargetBien] = useState(null);
 
   // ── Fiscal ────────────────────────────────────────────────────────────────
-  const [isFisFormOpen,     setIsFisFormOpen]     = useState(false);
-  const [fisFormMode,       setFisFormMode]       = useState('add');
+  const [isFisFormOpen, setIsFisFormOpen] = useState(false);
+  const [fisFormMode, setFisFormMode] = useState('add');
   const [fisTargetRegistro, setFisTargetRegistro] = useState(null);
 
   // ── Informativos ──────────────────────────────────────────────────────────
-  const [isInfFormOpen,     setIsInfFormOpen]     = useState(false);
-  const [infFormMode,       setInfFormMode]       = useState('add');
+  const [isInfFormOpen, setIsInfFormOpen] = useState(false);
+  const [infFormMode, setInfFormMode] = useState('add');
   const [infTargetRegistro, setInfTargetRegistro] = useState(null);
 
   // ── Previsión ─────────────────────────────────────────────────────────────
-  const [isPreFormOpen,     setIsPreFormOpen]     = useState(false);
-  const [preFormMode,       setPreFormMode]       = useState('add');
+  const [isPreFormOpen, setIsPreFormOpen] = useState(false);
+  const [preFormMode, setPreFormMode] = useState('add');
   const [preTargetRegistro, setPreTargetRegistro] = useState(null);
 
   // ── Testamento ─────────────────────────────────────────────────────────────
   const [isTestConsultaOpen, setIsTestConsultaOpen] = useState(false);
   const [testDetalleTestamento, setTestDetalleTestamento] = useState(null);
-  const [isTestFormOpen,    setIsTestFormOpen]    = useState(false);
-  const [testFormMode,      setTestFormMode]      = useState('add');
+  const [isTestFormOpen, setIsTestFormOpen] = useState(false);
+  const [testFormMode, setTestFormMode] = useState('add');
   const [testTargetRegistro, setTestTargetRegistro] = useState(null);
 
   // ── NUEVOS ESTADOS: Control del Visor Interno Embebido ──
@@ -189,7 +197,7 @@ const DocumentosPage = () => {
       setLoading(true);
       let respuesta;
       let datos = [];
-      
+
       switch (activeTab) {
         case 'Identidad':
           respuesta = await getIdentidad();
@@ -240,10 +248,10 @@ const DocumentosPage = () => {
       setLoading(true);
       const estadoActual = doc.estado_documento || doc.estado || 'borrador';
       const nuevoEstado = estadoActual === 'publicado' ? 'borrador' : 'publicado';
-      
+
       const { updateDocumentState } = await import('../services/documentos.service');
       await updateDocumentState(documentoId, nuevoEstado);
-      
+
       showToast('success', `Documento marcado como ${nuevoEstado === 'publicado' ? 'publicado' : 'borrador'}.`);
       fetchDocumentos();
     } catch (err) {
@@ -280,6 +288,43 @@ const DocumentosPage = () => {
     }
   };
 
+  /* ── Servicios: Agregar / Editar ── */
+  const handleAgregarServicio = (bien) => {
+    setServiciosTargetBien(bien);
+    setServiciosMode('add');
+    setServiciosTargetServicio(null);
+    setIsServiciosOpen(true);
+  };
+
+  const handleSaveServicio = async (servicioData) => {
+    try {
+      setLoading(true);
+      const { addRecibo, updateServicio } = await import('../services/documentos.service');
+
+      // If it has a file, it's a Recibo being added
+      if (servicioData instanceof FormData) {
+        await addRecibo(servicioData);
+        showToast('success', 'Recibo / documento guardado correctamente.');
+      } else {
+        if (serviciosMode === 'edit' && serviciosTargetServicio) {
+          await updateServicio(serviciosTargetBien.id, serviciosTargetServicio.id, servicioData);
+          showToast('success', 'Servicio actualizado correctamente.');
+        } else {
+          // Fallback if needed, though ServiciosModal will now send FormData
+          const { addServicio } = await import('../services/documentos.service');
+          await addServicio(serviciosTargetBien.id, servicioData);
+          showToast('success', 'Servicio registrado correctamente.');
+        }
+      }
+      setIsServiciosOpen(false);
+      fetchDocumentos();
+    } catch (err) {
+      showToast('error', err.response?.data?.error || 'Error al guardar.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   /* ── Bienes: Eliminar ── */
   const handleDeleteBien = async (bienId) => {
     if (!window.confirm('¿Estás seguro de que deseas eliminar este bien?')) {
@@ -303,75 +348,63 @@ const DocumentosPage = () => {
     try {
       setLoading(true);
       const targetState = estado === 'published' ? 'publicado' : 'borrador';
-      
-      if (bienesFormMode === 'edit' && bienTargetRegistro) {
-        // Modo editar
-        const bienId = bienTargetRegistro.documento_id || bienTargetRegistro.id;
-        
-        // Eliminar archivos seleccionados
-        for (const fileId of (filesToDelete || [])) {
-          try { 
-            // Implementar si es necesario: await deleteBienArchivo(bienId, fileId); 
-          } catch (e) { 
-            console.error(e); 
-          }
-        }
-        
-        // Actualizar bien
+
+      // Helper: build FormData serializing arrays as JSON strings
+      const buildFd = (datos) => {
         const fd = new FormData();
-        const datos = tipoBien === 'INMUEBLE' ? formInm : formMue;
         Object.keys(datos || {}).forEach(key => {
-          fd.append(key, datos[key]);
+          const val = datos[key];
+          if (Array.isArray(val)) {
+            fd.append(key, JSON.stringify(val));
+          } else {
+            fd.append(key, val ?? '');
+          }
         });
         fd.append('estado_documento', targetState);
-        
-        if (filesState && filesState.length > 0 && filesState[0].fileObj) {
-          fd.append('archivo', filesState[0].fileObj);
-          fd.append('tipo_doc_archivo', filesState[0].tipo_doc || 'Documento');
+        // Also pass publicado flag to handle state on create
+        fd.append('publicado', estado === 'published' ? 'true' : 'false');
+        return fd;
+      };
+
+      if (bienesFormMode === 'edit' && bienTargetRegistro) {
+        const bienId = bienTargetRegistro.documento_id || bienTargetRegistro.id;
+
+        const fd = buildFd(tipoBien === 'INMUEBLE' ? formInm : formMue);
+
+        // Attach new files from queue to FormData (first file goes as 'archivo')
+        const newFiles = filesState.filter(f => f.fileObj);
+        if (newFiles.length > 0) {
+          fd.append('archivo', newFiles[0].fileObj);
+          fd.append('tipo_doc_archivo', newFiles[0].tipo_doc || 'Documento');
         }
-        
+
         if (tipoBien === 'INMUEBLE') {
           await updateInmueble(bienId, fd);
         } else {
           await updateMueble(bienId, fd);
         }
-        
+
         showToast('success', estado === 'published' ? 'Bien publicado correctamente.' : 'Borrador de bien actualizado.');
       } else {
         // Modo agregar
-        const fd = new FormData();
-        const datos = tipoBien === 'INMUEBLE' ? formInm : formMue;
-        Object.keys(datos || {}).forEach(key => {
-          fd.append(key, datos[key]);
-        });
-        fd.append('estado_documento', targetState);
-        
-        if (filesState && filesState.length > 0 && filesState[0].fileObj) {
-          fd.append('archivo', filesState[0].fileObj);
-          fd.append('tipo_doc_archivo', filesState[0].tipo_doc || 'Documento');
+        const fd = buildFd(tipoBien === 'INMUEBLE' ? formInm : formMue);
+
+        const newFiles = filesState.filter(f => f.fileObj);
+        if (newFiles.length > 0) {
+          fd.append('archivo', newFiles[0].fileObj);
+          fd.append('tipo_doc_archivo', newFiles[0].tipo_doc || 'Documento');
         }
-        
+
         let res;
         if (tipoBien === 'INMUEBLE') {
           res = await addInmueble(fd);
         } else {
           res = await addMueble(fd);
         }
-        
-        const newDocId = res.documento_id;
-        
-        // Subir archivos restantes
-        if (filesState && filesState.length > 1) {
-          for (let i = 1; i < filesState.length; i++) {
-            if (filesState[i].fileObj) {
-              // Implementar si es necesario: await addBienArchivo(newDocId, ...);
-            }
-          }
-        }
-        
+
         showToast('success', estado === 'published' ? 'Bien publicado correctamente.' : 'Borrador de bien guardado.');
       }
-      
+
       setIsBienesFormOpen(false);
       fetchDocumentos();
     } catch (err) {
@@ -382,6 +415,7 @@ const DocumentosPage = () => {
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     fetchDocumentos();
@@ -583,12 +617,12 @@ const DocumentosPage = () => {
         try {
           setLoading(true);
           switch (activeTab) {
-            case 'Finanzas':     await deleteFinanza(id);      break;
-            case 'Bienes':       await deleteBien(id);         break;
-            case 'Fiscal':       await deleteFiscal(id);       break;
-            case 'Informativos': await deleteInformativo(id);  break;
-            case 'Proteccion':   await deletePrevision(id);    break;
-            case 'Testamento':   await deleteTestamento(id);   break;
+            case 'Finanzas': await deleteFinanza(id); break;
+            case 'Bienes': await deleteBien(id); break;
+            case 'Fiscal': await deleteFiscal(id); break;
+            case 'Informativos': await deleteInformativo(id); break;
+            case 'Proteccion': await deletePrevision(id); break;
+            case 'Testamento': await deleteTestamento(id); break;
             default: break;
           }
           showToast('success', 'Registro eliminado correctamente.');
@@ -836,7 +870,7 @@ const DocumentosPage = () => {
       if (testFormMode === 'edit' && testTargetRegistro) {
         // Modo editar: eliminar archivos marcados para borrar
         for (const fileId of filesToDelete) {
-          try { 
+          try {
             // Aquí iría el endpoint para eliminar un archivo de testamento
             // await deleteTestamentoArchivo(testTargetRegistro.documento_id, fileId); 
           } catch (e) { console.error(e); }
@@ -890,10 +924,10 @@ const DocumentosPage = () => {
       setFinFormMode('add');
       setFinTargetCuenta(null);
       setIsFinFormOpen(true);
-    } else if (activeTab === 'Patrimonio') {
-      setPatFormMode('add');
-      setPatTargetBien(null);
-      setIsPatFormOpen(true);
+    } else if (activeTab === 'Bienes') {
+      setBienesFormMode('add');
+      setBienTargetRegistro(null);
+      setIsBienesFormOpen(true);
     } else if (activeTab === 'Fiscal') {
       setFisFormMode('add');
       setFisTargetRegistro(null);
@@ -1033,7 +1067,7 @@ const DocumentosPage = () => {
                         <td className="doc-name">{getNombreRegistro(doc, activeTab)}</td>
                         <td className="doc-category">{activeTab === 'Bienes' ? getCategoryLabel('Bienes', doc) : (categorias.find(c => c.id === activeTab)?.label || activeTab)}</td>
                         <td>
-                          <button 
+                          <button
                             className={`status-badge ${getEstadoBadge(doc)}`}
                             onClick={() => handleToggleEstado(doc.documento_id || doc.id, activeTab, doc)}
                             title="Click para cambiar estado"
@@ -1062,6 +1096,12 @@ const DocumentosPage = () => {
                                 <button className="action-btn" title="Ver" onClick={() => handleVerBien(doc.documento_id || doc.id)}>
                                   <Eye size={16} />
                                 </button>
+                                {((doc.tipo_bien === 'INMUEBLE' && Array.isArray(doc.servicios) ? doc.servicios.length > 0 : typeof doc.servicios === 'string' && doc.servicios.length > 2) ||
+                                  (doc.tipo_bien === 'MUEBLE' && Array.isArray(doc.obligaciones) ? doc.obligaciones.length > 0 : typeof doc.obligaciones === 'string' && doc.obligaciones.length > 2)) && (
+                                  <button className="action-btn servicios" title="Subir recibos / servicios" onClick={() => handleAgregarServicio(doc)}>
+                                    <Receipt size={16} />
+                                  </button>
+                                )}
                               </>
                             )}
                             {activeTab === 'Fiscal' && (
@@ -1206,6 +1246,15 @@ const DocumentosPage = () => {
           onClose={() => setIsBienesConsultaOpen(false)}
           bienDetalle={bienDetalle}
           onPreviewCustom={handleOpenInternalPreview}
+        />
+
+        {/* MODAL DE SERVICIOS */}
+        <ServiciosModal
+          isOpen={isServiciosOpen}
+          onClose={() => setIsServiciosOpen(false)}
+          bien={serviciosTargetBien}
+          servicioInicial={serviciosTargetServicio}
+          onSave={handleSaveServicio}
         />
 
         {/* MODALES DE FISCAL */}

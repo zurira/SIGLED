@@ -58,6 +58,12 @@ router.put('/bienes/mueble/:documentoId',        handleUpload, bienesCtrl.actual
 router.get('/bienes/:inmuebleId/recibos',        bienesCtrl.listarRecibos);
 router.delete('/bienes/:id',                     bienesCtrl.eliminar);
 
+// ─── Servicios de Bienes ──────────────────────────────────────────────────
+router.get('/bienes/:inmuebleId/servicios',      bienesCtrl.listarServicios);
+router.post('/bienes/:inmuebleId/servicios',     bienesCtrl.registrarServicio);
+router.put('/bienes/:inmuebleId/servicios/:servicioId', bienesCtrl.actualizarServicio);
+router.delete('/bienes/:inmuebleId/servicios/:servicioId', bienesCtrl.eliminarServicio);
+
 // ─── Fiscal ───────────────────────────────────────────────────────────────
 router.get('/fiscal',                fiscalCtrl.listar);
 router.post('/fiscal',               handleUpload, fiscalCtrl.registrar);

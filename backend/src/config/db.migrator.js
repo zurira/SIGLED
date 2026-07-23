@@ -140,6 +140,65 @@ async function ejecutarMigraciones() {
       console.log('  ✅ Columna actualizado_en agregada a documentos');
     }
 
+    // ── Agregar servicios JSON a bienes_inmuebles si no existe ──
+    const [colsServicios] = await conn.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'bienes_inmuebles'
+        AND COLUMN_NAME = 'servicios'
+    `);
+    if (colsServicios.length === 0) {
+      await conn.execute(`ALTER TABLE bienes_inmuebles ADD COLUMN servicios JSON NULL AFTER email_arrendador`);
+      console.log('  ✅ Columna servicios (JSON) agregada a bienes_inmuebles');
+    }
+
+    // ── Agregar obligaciones JSON a bienes_muebles si no existe ──
+    const [colsObligaciones] = await conn.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'bienes_muebles'
+        AND COLUMN_NAME = 'obligaciones'
+    `);
+    if (colsObligaciones.length === 0) {
+      await conn.execute(`ALTER TABLE bienes_muebles ADD COLUMN obligaciones JSON NULL AFTER funcion`);
+      console.log('  ✅ Columna obligaciones (JSON) agregada a bienes_muebles');
+    }
+
+    // ── Crear tabla bienes_recibos si no existe ──
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS bienes_recibos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        bien_inmueble_id INT NULL,
+        bien_mueble_id INT NULL,
+        tipo_servicio VARCHAR(255) NOT NULL,
+        periodo_facturacion VARCHAR(255) NOT NULL,
+        monto DECIMAL(10, 2) DEFAULT 0,
+        documento_id INT NOT NULL,
+        fecha_vencimiento_servicio DATE NULL,
+        creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (bien_inmueble_id) REFERENCES bienes_inmuebles(id) ON DELETE CASCADE,
+        FOREIGN KEY (bien_mueble_id) REFERENCES bienes_muebles(id) ON DELETE CASCADE,
+        FOREIGN KEY (documento_id) REFERENCES documentos(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    console.log('  ✅ Tabla bienes_recibos verificada/creada');
+
+    // ── Agregar bien_mueble_id a bienes_recibos si la tabla ya existía pero sin la columna ──
+    const [colsBienMuebleId] = await conn.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'bienes_recibos'
+        AND COLUMN_NAME = 'bien_mueble_id'
+    `);
+    if (colsBienMuebleId.length === 0) {
+      await conn.execute(`ALTER TABLE bienes_recibos ADD COLUMN bien_mueble_id INT NULL AFTER bien_inmueble_id`);
+      await conn.execute(`ALTER TABLE bienes_recibos MODIFY COLUMN bien_inmueble_id INT NULL`);
+      try {
+         await conn.execute(`ALTER TABLE bienes_recibos ADD FOREIGN KEY (bien_mueble_id) REFERENCES bienes_muebles(id) ON DELETE CASCADE`);
+      } catch (e) {}
+      console.log('  ✅ Columna bien_mueble_id agregada a bienes_recibos');
+    }
+
     // ── Crear índice para búsquedas rápidas por estado ──────
     try {
       await conn.execute(`

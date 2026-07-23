@@ -3,7 +3,7 @@
 // Mismo ancho 960px y estructura de panel único sin panel de checklist
 // ============================================================
 import React, { useState, useEffect } from 'react';
-import { X, Eye, EyeOff } from 'lucide-react';
+import { X, Eye, EyeOff, Download } from 'lucide-react';
 import '../../css/FinanzasConsultaModal.css';
 
 const TIPOS_CUENTA = [
@@ -22,7 +22,7 @@ const FinanzasConsultaModal = ({
   onPreviewCustom,
 }) => {
   const [showMovil, setShowMovil] = useState(false);
-  const [showPC, setShowPC]       = useState(false);
+  const [showPC, setShowPC] = useState(false);
 
   // Mostrar CLABE completa
   const displayClabe = (clabe) => {

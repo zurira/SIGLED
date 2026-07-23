@@ -68,7 +68,36 @@ async function eliminar(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
+async function listarServicios(req, res) {
+  try {
+    const servicios = await bienesService.listarServicios(req.params.inmuebleId);
+    return res.json(servicios);
+  } catch (e) { return handleError(res, e); }
+}
+
+async function registrarServicio(req, res) {
+  try {
+    const id = await bienesService.registrarServicio(req.params.inmuebleId, req.body);
+    return res.status(201).json({ mensaje: 'Servicio registrado correctamente.', servicio_id: id });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function actualizarServicio(req, res) {
+  try {
+    await bienesService.actualizarServicio(req.params.servicioId, req.body);
+    return res.json({ mensaje: 'Servicio actualizado correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function eliminarServicio(req, res) {
+  try {
+    await bienesService.eliminarServicio(req.params.servicioId);
+    return res.json({ mensaje: 'Servicio eliminado correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
 module.exports = {
   listar, registrarInmueble, registrarMueble, registrarRecibo,
   listarRecibos, obtener, actualizarInmueble, actualizarMueble, eliminar,
+  listarServicios, registrarServicio, actualizarServicio, eliminarServicio,
 };

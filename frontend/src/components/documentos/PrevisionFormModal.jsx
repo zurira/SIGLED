@@ -244,22 +244,20 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
         {/* Sub-tipo (deshabilitado en edición) */}
         {!isEditMode && (
           <div className="pre-subtipo-row">
-            <div className="vault-toggle-pair" style={{ maxWidth: '300px', marginBottom: '20px' }}>
-              <button
-                type="button"
-                className={`vault-toggle-btn ${subTipo === 'Seguro' ? 'active' : ''}`}
-                onClick={() => setSubTipo('Seguro')}
-              >
-                Seguro
-              </button>
-              <button
-                type="button"
-                className={`vault-toggle-btn ${subTipo === 'AFORE' ? 'active' : ''}`}
-                onClick={() => setSubTipo('AFORE')}
-              >
-                AFORE
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`pre-subtipo-btn ${subTipo === 'Seguro' ? 'active' : ''}`}
+              onClick={() => setSubTipo('Seguro')}
+            >
+              Seguro
+            </button>
+            <button
+              type="button"
+              className={`pre-subtipo-btn ${subTipo === 'AFORE' ? 'active' : ''}`}
+              onClick={() => setSubTipo('AFORE')}
+            >
+              AFORE
+            </button>
           </div>
         )}
 

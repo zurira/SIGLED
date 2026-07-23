@@ -10,14 +10,14 @@ import AlertBanner from '../common/AlertBanner';
 import '../../css/BienesFormModal.css';
 
 const TIPOS_INMUEBLE = [
-  { id: 'RESIDENCIAL',          label: 'Residencial' },
+  { id: 'RESIDENCIAL', label: 'Residencial' },
   { id: 'COMERCIAL_INDUSTRIAL', label: 'Comercial e Industrial' },
-  { id: 'TERRENOS_PARCELAS',    label: 'Terrenos y Parcelas' },
+  { id: 'TERRENOS_PARCELAS', label: 'Terrenos y Parcelas' },
   { id: 'CONSTRUCCION_PROCESO', label: 'Construcción en proceso' },
 ];
 
 const TIPOS_DUENO = [
-  { id: 'UNICO',       label: 'Único dueño' },
+  { id: 'UNICO', label: 'Único dueño' },
   { id: 'COPROPIEDAD', label: 'Copropiedad' },
 ];
 
@@ -37,6 +37,22 @@ const DOC_TYPES_PATRIMONIO_MUEBLE = [
   { id: 'OTRO', label: 'Otro' },
 ];
 
+const SERVICIOS_OPCIONES = [
+  { id: 'AGUA', label: 'Agua' },
+  { id: 'LUZ', label: 'Luz / Electricidad' },
+  { id: 'GAS', label: 'Gas' },
+  { id: 'INTERNET', label: 'Internet / Telefonía' },
+  { id: 'PREDIAL', label: 'Predial' },
+  { id: 'MANTENIMIENTO', label: 'Mantenimiento' },
+];
+
+const OBLIGACIONES_VEHICULO = [
+  { id: 'TENENCIA', label: 'Tenencia / Refrendo' },
+  { id: 'VERIFICACION', label: 'Verificación Vehicular' },
+  { id: 'TARJETA_CIRCULACION', label: 'Tarjeta de Circulación' },
+  { id: 'MANTENIMIENTO', label: 'Mantenimiento' },
+];
+
 const INITIAL_INMUEBLE = {
   tipo_bien: 'INMUEBLE',
   tipo_bienes_inmuebles: 'RESIDENCIAL',
@@ -52,11 +68,7 @@ const INITIAL_INMUEBLE = {
   nombre_arrendador: '',
   telefono_arrendador: '',
   email_arrendador: '',
-  servicio_agua: false,
-  servicio_luz: false,
-  servicio_internet_tel: false,
-  servicio_predial: false,
-  servicio_gas: false,
+  servicios: [],
 };
 
 const INITIAL_MUEBLE = {
@@ -67,21 +79,22 @@ const INITIAL_MUEBLE = {
   placas: '',
   numero_serie: '',
   funcion: '',
+  obligaciones: [],
 };
 
 const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPreviewCustom }) => {
-  const fileInputRef    = useRef(null);
+  const fileInputRef = useRef(null);
   const replaceInputRef = useRef(null);
 
-  const [tipoBien, setTipoBien]       = useState('INMUEBLE');
-  const [formInm, setFormInm]         = useState(INITIAL_INMUEBLE);
-  const [formMue, setFormMue]         = useState(INITIAL_MUEBLE);
-  const [filesState, setFilesState]   = useState([]);
+  const [tipoBien, setTipoBien] = useState('INMUEBLE');
+  const [formInm, setFormInm] = useState(INITIAL_INMUEBLE);
+  const [formMue, setFormMue] = useState(INITIAL_MUEBLE);
+  const [filesState, setFilesState] = useState([]);
   const [filesToDelete, setFilesToDelete] = useState([]);
-  const [documentType, setDocumentType]   = useState('');
-  const [replacingId, setReplacingId]     = useState(null);
-  const [errorMsg, setErrorMsg]       = useState('');
-  const [registros, setRegistros]     = useState([]);
+  const [documentType, setDocumentType] = useState('');
+  const [replacingId, setReplacingId] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [registros, setRegistros] = useState([]);
 
   const isEditMode = !!bienInicial;
 
@@ -108,11 +121,9 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
           nombre_arrendador: bienInicial.nombre_arrendador || '',
           telefono_arrendador: bienInicial.telefono_arrendador || '',
           email_arrendador: bienInicial.email_arrendador || '',
-          servicio_agua: !!bienInicial.servicio_agua,
-          servicio_luz: !!bienInicial.servicio_luz,
-          servicio_internet_tel: !!bienInicial.servicio_internet_tel,
-          servicio_predial: !!bienInicial.servicio_predial,
-          servicio_gas: !!bienInicial.servicio_gas,
+          servicios: typeof bienInicial.servicios === 'string'
+            ? (bienInicial.servicios.startsWith('[') ? JSON.parse(bienInicial.servicios) : bienInicial.servicios.split(',').filter(Boolean))
+            : (Array.isArray(bienInicial.servicios) ? bienInicial.servicios : []),
         });
         setFormMue(INITIAL_MUEBLE);
       } else {
@@ -124,6 +135,9 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
           placas: bienInicial.placas || '',
           numero_serie: bienInicial.numero_serie || '',
           funcion: bienInicial.funcion || '',
+          obligaciones: typeof bienInicial.obligaciones === 'string'
+            ? (bienInicial.obligaciones.startsWith('[') ? JSON.parse(bienInicial.obligaciones) : bienInicial.obligaciones.split(',').filter(Boolean))
+            : (Array.isArray(bienInicial.obligaciones) ? bienInicial.obligaciones : []),
         });
         setFormInm(INITIAL_INMUEBLE);
       }
@@ -157,24 +171,24 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
   if (!isOpen) return null;
 
   const form = tipoBien === 'INMUEBLE' ? formInm : formMue;
+
   const docTypeOptions = tipoBien === 'INMUEBLE' ? DOC_TYPES_PATRIMONIO_INMUEBLE : DOC_TYPES_PATRIMONIO_MUEBLE;
 
   // ── Checklist ─────────────────────────────────────────────────────────────
   const requisitos = tipoBien === 'INMUEBLE'
     ? [
-        { label: 'Título de la propiedad', done: !!formInm.titulo_propiedad },
-        { label: 'Estado / Entidad',       done: !!formInm.estado },
-        { label: 'Localidad',              done: !!formInm.localidad },
-        { label: 'Calle y número',         done: !!formInm.calle && !!formInm.numero },
-        { label: 'Documento de propiedad', done: filesState.length > 0 },
-        { label: 'Al menos un servicio',   done: formInm.servicio_agua || formInm.servicio_luz || formInm.servicio_internet_tel || formInm.servicio_predial || formInm.servicio_gas },
-      ]
+      { label: 'Título de la propiedad', done: !!formInm.titulo_propiedad },
+      { label: 'Estado / Entidad', done: !!formInm.estado },
+      { label: 'Localidad', done: !!formInm.localidad },
+      { label: 'Calle y número', done: !!formInm.calle && !!formInm.numero },
+      { label: 'Documento de propiedad', done: filesState.length > 0 },
+    ]
     : [
-        { label: 'Marca',                  done: !!formMue.marca },
-        { label: 'Modelo / Año',           done: !!formMue.modelo_anio },
-        { label: tipoBien === 'MUEBLE' && formMue.tipo_bienes_muebles === 'VEHICULO' ? 'Número de serie (NIV)' : 'Función/descripción', done: formMue.tipo_bienes_muebles === 'VEHICULO' ? !!formMue.numero_serie : !!formMue.funcion },
-        { label: 'Documento / Factura',    done: filesState.length > 0 },
-      ];
+      { label: 'Marca', done: !!formMue.marca },
+      { label: 'Modelo / Año', done: !!formMue.modelo_anio },
+      { label: tipoBien === 'MUEBLE' && formMue.tipo_bienes_muebles === 'VEHICULO' ? 'Número de serie (NIV)' : 'Función/descripción', done: formMue.tipo_bienes_muebles === 'VEHICULO' ? !!formMue.numero_serie : !!formMue.funcion },
+      { label: 'Documento / Factura', done: filesState.length > 0 },
+    ];
 
   // ── Archivos ───────────────────────────────────────────────────────────────
   const addFileToQueue = (file) => {
@@ -236,13 +250,13 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
     setErrorMsg('');
     if (tipoBien === 'INMUEBLE') {
       if (!formInm.titulo_propiedad) { setErrorMsg('El título de la propiedad es obligatorio.'); return; }
-      if (!formInm.estado)           { setErrorMsg('El estado/entidad es obligatorio.'); return; }
-      if (!formInm.localidad)        { setErrorMsg('La localidad es obligatoria.'); return; }
-      if (!formInm.calle)            { setErrorMsg('La calle es obligatoria.'); return; }
-      if (!formInm.numero)           { setErrorMsg('El número es obligatorio.'); return; }
+      if (!formInm.estado) { setErrorMsg('El estado/entidad es obligatorio.'); return; }
+      if (!formInm.localidad) { setErrorMsg('La localidad es obligatoria.'); return; }
+      if (!formInm.calle) { setErrorMsg('La calle es obligatoria.'); return; }
+      if (!formInm.numero) { setErrorMsg('El número es obligatorio.'); return; }
       if (estado === 'published' && filesState.length === 0) { setErrorMsg('Es obligatorio subir el documento de propiedad para publicar.'); return; }
     } else {
-      if (!formMue.marca)       { setErrorMsg('La marca es obligatoria.'); return; }
+      if (!formMue.marca) { setErrorMsg('La marca es obligatoria.'); return; }
       if (!formMue.modelo_anio) { setErrorMsg('El modelo/año es obligatorio.'); return; }
       if (formMue.tipo_bienes_muebles === 'VEHICULO' && formMue.numero_serie && formMue.numero_serie.length !== 17) {
         setErrorMsg('El NIV del vehículo debe tener exactamente 17 caracteres.'); return;
@@ -286,7 +300,7 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
               <>
                 <div className="bie-section-block">
                   <h3 className="bie-section-title">Datos del inmueble</h3>
-                  
+
                   <div className="bie-form-group">
                     <label className="bie-label">Tipo de inmueble *</label>
                     <select className="bie-input" value={formInm.tipo_bienes_inmuebles}
@@ -416,21 +430,24 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
                   </div>
                 )}
 
-                {/* ── SERVICIOS DISPONIBLES ── */}
-                <div className="bie-section-block">
-                  <h3 className="bie-section-title">Servicios disponibles *</h3>
+                <div className="bie-section-block" style={{ marginTop: '12px' }}>
+                  <h3 className="bie-section-title">Servicios del inmueble</h3>
                   <div className="bie-checkbox-grid">
-                    {[
-                      ['servicio_agua',         'Agua'],
-                      ['servicio_luz',          'Luz'],
-                      ['servicio_internet_tel', 'Internet / Telefonía'],
-                      ['servicio_predial',      'Predial'],
-                      ['servicio_gas',          'Gas'],
-                    ].map(([key, label]) => (
-                      <label key={key} className="bie-checkbox-item">
-                        <input type="checkbox" checked={formInm[key]}
-                          onChange={e => setFormInm({ ...formInm, [key]: e.target.checked })} />
-                        {label}
+                    {SERVICIOS_OPCIONES.map(srv => (
+                      <label key={srv.id} className="bie-checkbox-item">
+                        <input
+                          type="checkbox"
+                          checked={(formInm.servicios || []).includes(srv.id)}
+                          onChange={e => {
+                            setDocumentType('');
+                            if (e.target.checked) {
+                              setFormInm(prev => ({ ...prev, servicios: [...(prev.servicios || []), srv.id] }));
+                            } else {
+                              setFormInm(prev => ({ ...prev, servicios: (prev.servicios || []).filter(id => id !== srv.id) }));
+                            }
+                          }}
+                        />
+                        {srv.label}
                       </label>
                     ))}
                   </div>
@@ -439,7 +456,7 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
             ) : (
               <div className="bie-section-block">
                 <h3 className="bie-section-title">Datos del bien mueble</h3>
-                
+
                 <div className="bie-form-group">
                   <label className="bie-label">Tipo de bien *</label>
                   <select className="bie-input" value={formMue.tipo_bienes_muebles}
@@ -466,20 +483,45 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
                 </div>
 
                 {formMue.tipo_bienes_muebles === 'VEHICULO' ? (
-                  <div className="bie-form-row">
-                    <div className="bie-form-group">
-                      <label className="bie-label">Placas</label>
-                      <input className="bie-input" placeholder="Ej. ABC-123"
-                        value={formMue.placas}
-                        onChange={e => setFormMue({ ...formMue, placas: e.target.value })} />
+                  <>
+                    <div className="bie-form-row">
+                      <div className="bie-form-group">
+                        <label className="bie-label">Placas</label>
+                        <input className="bie-input" placeholder="Ej. ABC-123"
+                          value={formMue.placas}
+                          onChange={e => setFormMue({ ...formMue, placas: e.target.value })} />
+                      </div>
+                      <div className="bie-form-group">
+                        <label className="bie-label">Número de serie (NIV, 17 car.) *</label>
+                        <input className="bie-input" maxLength={17} placeholder="17 caracteres"
+                          value={formMue.numero_serie} disabled={isEditMode}
+                          onChange={e => setFormMue({ ...formMue, numero_serie: e.target.value })} />
+                      </div>
                     </div>
-                    <div className="bie-form-group">
-                      <label className="bie-label">Número de serie (NIV, 17 car.) *</label>
-                      <input className="bie-input" maxLength={17} placeholder="17 caracteres"
-                        value={formMue.numero_serie} disabled={isEditMode}
-                        onChange={e => setFormMue({ ...formMue, numero_serie: e.target.value })} />
+
+                    <div className="bie-section-block" style={{ marginTop: '12px' }}>
+                      <h3 className="bie-section-title">Trámites y Obligaciones Vehiculares</h3>
+                      <div className="bie-checkbox-grid">
+                        {OBLIGACIONES_VEHICULO.map(obl => (
+                          <label key={obl.id} className="bie-checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={(formMue.obligaciones || []).includes(obl.id)}
+                              onChange={e => {
+                                setDocumentType('');
+                                if (e.target.checked) {
+                                  setFormMue(prev => ({ ...prev, obligaciones: [...(prev.obligaciones || []), obl.id] }));
+                                } else {
+                                  setFormMue(prev => ({ ...prev, obligaciones: (prev.obligaciones || []).filter(id => id !== obl.id) }));
+                                }
+                              }}
+                            />
+                            {obl.label}
+                          </label>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 ) : (
                   <div className="bie-form-group">
                     <label className="bie-label">Función / Descripción *</label>
@@ -614,7 +656,7 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
             </div>
           )}
           <div className="bie-footer-actions">
-            <button className="bie-btn-draft"   onClick={() => handleSave('draft')}>Guardar como Borrador</button>
+            <button className="bie-btn-draft" onClick={() => handleSave('draft')}>Guardar como Borrador</button>
             <button className="bie-btn-publish" onClick={() => handleSave('published')}>Publicar documento</button>
           </div>
         </div>
