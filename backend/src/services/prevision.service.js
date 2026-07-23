@@ -1,6 +1,20 @@
 const documentoModel = require('../models/documento.model');
 const previsionModel = require('../models/prevision.model');
 const { buildArchivoData, parseJsonField, parseBoolean } = require('../utils/documentos.util');
+const path = require('path');
+const fs = require('fs');
+
+// ─── Utilidad: eliminar archivo físico del disco ───────────────────────────
+function borrarArchivoDisco(rutaRelativa) {
+  if (!rutaRelativa) return;
+  try {
+    const nombreArchivo = path.basename(rutaRelativa);
+    const rutaAbsoluta = path.join(__dirname, '..', '..', 'uploads', nombreArchivo);
+    if (fs.existsSync(rutaAbsoluta)) fs.unlinkSync(rutaAbsoluta);
+  } catch (err) {
+    console.warn('No se pudo eliminar archivo físico:', rutaRelativa, err.message);
+  }
+}
 
 async function listar(usuarioId) {
   const seguros = await previsionModel.listarSeguros(usuarioId);
@@ -59,10 +73,14 @@ async function obtener(documentoId, usuarioId) {
   const seguro = await previsionModel.obtenerSeguro(documentoId);
   if (seguro) {
     const beneficiarios = await previsionModel.listarBeneficiariosSeguro(seguro.id);
-    return { tipo: 'seguro', seguro, beneficiarios };
+    const archivos = await documentoModel.listarArchivos(documentoId);
+    return { tipo: 'seguro', seguro, beneficiarios, archivos };
   }
   const afore = await previsionModel.obtenerAfore(documentoId);
-  if (afore) return { tipo: 'afore', afore };
+  if (afore) {
+    const archivos = await documentoModel.listarArchivos(documentoId);
+    return { tipo: 'afore', afore, archivos };
+  }
   throw { status: 404, message: 'Registro no encontrado.' };
 }
 
@@ -71,4 +89,62 @@ async function eliminar(documentoId, usuarioId) {
   if (!eliminado) throw { status: 404, message: 'Registro no encontrado.' };
 }
 
-module.exports = { listar, registrarSeguro, registrarAfore, obtener, eliminar };
+// ─── Actualizar póliza de seguro ──────────────────────────────────────────
+async function actualizarSeguro(documentoId, usuarioId, body, file) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+
+  const seguro = await previsionModel.obtenerSeguro(documentoId);
+  if (!seguro) throw { status: 404, message: 'Póliza no encontrada.' };
+
+  // Reemplazar archivo de carátula si se sube uno nuevo
+  if (file) {
+    if (seguro.archivo_path) borrarArchivoDisco(seguro.archivo_path);
+    const archivoData = buildArchivoData(file);
+    await documentoModel.guardarArchivo(documentoId, archivoData);
+  }
+
+  await previsionModel.actualizarSeguro(seguro.id, body);
+
+  const beneficiarios = parseJsonField(body.beneficiarios);
+  if (body.beneficiarios !== undefined) {
+    const sumaPorc = beneficiarios.reduce((acc, b) => acc + parseFloat(b.porcentaje || 0), 0);
+    if (beneficiarios.length > 0 && Math.abs(sumaPorc - 100) > 0.01) {
+      throw { status: 400, message: 'Los porcentajes de beneficiarios deben sumar 100%.' };
+    }
+    await previsionModel.guardarBeneficiariosSeguro(seguro.id, beneficiarios);
+  }
+
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+  }
+}
+
+// ─── Actualizar AFORE ─────────────────────────────────────────────────────
+async function actualizarAfore(documentoId, usuarioId, body, file) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+
+  const afore = await previsionModel.obtenerAfore(documentoId);
+  if (!afore) throw { status: 404, message: 'AFORE no encontrado.' };
+
+  // Reemplazar estado de cuenta si se sube uno nuevo
+  if (file) {
+    if (afore.archivo_path) borrarArchivoDisco(afore.archivo_path);
+    const archivoData = buildArchivoData(file);
+    await documentoModel.guardarArchivo(documentoId, archivoData);
+  }
+
+  const beneficiarios = parseJsonField(body.beneficiarios);
+  const bodyConBenef = { ...body, beneficiarios: JSON.stringify(beneficiarios) };
+  await previsionModel.actualizarAfore(afore.id, bodyConBenef);
+
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+  }
+}
+
+module.exports = {
+  listar, registrarSeguro, registrarAfore, obtener, eliminar,
+  actualizarSeguro, actualizarAfore,
+};

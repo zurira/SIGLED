@@ -140,8 +140,32 @@ async function listarAfores(usuarioId) {
   return rows;
 }
 
+async function actualizarAfore(aforeId, datos) {
+  const {
+    nombre_administradora, nss, numero_expediente, cuenta_individual,
+    beneficiarios, clinica_umf,
+  } = datos;
+  await pool.execute(
+    `UPDATE afore SET
+       nombre_administradora = ?,
+       nss_cifrado = ?, numero_expediente_cifrado = ?,
+       cuenta_individual_cifrado = ?, beneficiarios = ?,
+       clinica_umf_cifrada = ?
+     WHERE id = ?`,
+    [
+      nombre_administradora,
+      encriptar(nss || ''),
+      encriptar(numero_expediente || ''),
+      encriptar(cuenta_individual || ''),
+      beneficiarios || null,
+      encriptar(clinica_umf || ''),
+      aforeId,
+    ]
+  );
+}
+
 module.exports = {
   crearSeguro, obtenerSeguro, actualizarSeguro, listarSeguros,
   guardarBeneficiariosSeguro, listarBeneficiariosSeguro,
-  crearAfore, obtenerAfore, listarAfores,
+  crearAfore, obtenerAfore, actualizarAfore, listarAfores,
 };

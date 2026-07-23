@@ -40,6 +40,20 @@ async function eliminar(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
+async function actualizarSeguro(req, res) {
+  try {
+    await previsionService.actualizarSeguro(req.params.documentoId, req.usuario.id, req.body, req.file);
+    return res.json({ mensaje: 'Póliza de seguro actualizada correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
+async function actualizarAfore(req, res) {
+  try {
+    await previsionService.actualizarAfore(req.params.documentoId, req.usuario.id, req.body, req.file);
+    return res.json({ mensaje: 'AFORE actualizado correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
 // ─── Publicar / Despublicar (compartido entre todas las categorías) ──────────
 async function togglePublicado(req, res) {
   try {
@@ -52,4 +66,7 @@ async function togglePublicado(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
-module.exports = { listar, registrarSeguro, registrarAfore, obtener, eliminar, togglePublicado };
+module.exports = {
+  listar, registrarSeguro, registrarAfore, obtener, eliminar,
+  actualizarSeguro, actualizarAfore, togglePublicado,
+};
