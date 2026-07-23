@@ -26,3 +26,6 @@ Thumbs.db
 
 # pruebas
 backend/pruebaConexion.js
+
+# Subidas de archivos
+backend/uploads/
