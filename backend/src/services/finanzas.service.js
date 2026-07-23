@@ -2,6 +2,22 @@ const documentoModel = require('../models/documento.model');
 const finanzasModel = require('../models/finanzas.model');
 const { buildArchivoData, parseJsonField, parseBoolean } = require('../utils/documentos.util');
 const path = require('path');
+const fs = require('fs');
+
+// ─── Utilidad: eliminar archivo físico del disco ──────────────────────────
+function borrarArchivoDisco(rutaRelativa) {
+  if (!rutaRelativa) return;
+  try {
+    // ruta_almacenamiento viene como '/uploads/nombre-archivo.pdf'
+    const nombreArchivo = path.basename(rutaRelativa);
+    const rutaAbsoluta = path.join(__dirname, '..', '..', 'uploads', nombreArchivo);
+    if (fs.existsSync(rutaAbsoluta)) {
+      fs.unlinkSync(rutaAbsoluta);
+    }
+  } catch (err) {
+    console.warn('No se pudo eliminar archivo físico:', rutaRelativa, err.message);
+  }
+}
 
 // ─── Listar cuentas del usuario (con cuenta enmascarada) ──────────────────
 async function listar(usuarioId) {
@@ -102,6 +118,14 @@ async function actualizar(documentoId, usuarioId, body, file) {
 
 // ─── Eliminar cuenta bancaria completa ────────────────────────────────────
 async function eliminar(documentoId, usuarioId) {
+  // Antes de eliminar el documento, limpiar archivos físicos asociados
+  const finanza = await finanzasModel.obtenerFinanza(documentoId);
+  if (finanza) {
+    const archivos = await finanzasModel.listarArchivos(finanza.id);
+    for (const archivo of archivos) {
+      borrarArchivoDisco(archivo.ruta_almacenamiento);
+    }
+  }
   const eliminado = await documentoModel.eliminarDocumento(documentoId, usuarioId);
   if (!eliminado) throw { status: 404, message: 'Cuenta no encontrada.' };
 }
@@ -128,6 +152,16 @@ async function agregarArchivo(documentoId, usuarioId, file, tipDoc) {
 async function eliminarArchivo(documentoId, archivoId, usuarioId) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+
+  // Obtener ruta para borrar el archivo físico
+  const archivos = await finanzasModel.listarArchivos(
+    (await finanzasModel.obtenerFinanza(documentoId))?.id
+  );
+  const archivo = archivos.find(a => a.id === Number(archivoId));
+  if (archivo) {
+    borrarArchivoDisco(archivo.ruta_almacenamiento);
+  }
+
   await finanzasModel.eliminarArchivo(archivoId);
 }
 
@@ -135,6 +169,16 @@ async function reemplazarArchivo(documentoId, archivoId, usuarioId, file) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
   if (!file) throw { status: 400, message: 'No se recibió ningún archivo.' };
+
+  // Eliminar archivo físico anterior
+  const finanza = await finanzasModel.obtenerFinanza(documentoId);
+  if (finanza) {
+    const archivos = await finanzasModel.listarArchivos(finanza.id);
+    const archivoAnterior = archivos.find(a => a.id === Number(archivoId));
+    if (archivoAnterior) {
+      borrarArchivoDisco(archivoAnterior.ruta_almacenamiento);
+    }
+  }
 
   await finanzasModel.reemplazarArchivo(archivoId, {
     titulo: file.originalname,
