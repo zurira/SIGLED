@@ -1,0 +1,286 @@
+/* ==========================================================
+   ESTILOS MODAL: ARCHIVERO DE IDENTIDAD (CONSULTA)
+   Homogéneo con IdentidadFormModal (mismo ancho y estructura)
+   ========================================================== */
+
+/* Fondo oscurecido */
+.consulta-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.3);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* Contenedor — mismo ancho que IdentidadFormModal */
+.consulta-modal-container {
+  background-color: #ffffff;
+  border-radius: 12px;
+  width: 960px;
+  max-width: 95%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+/* Cabecera */
+.consulta-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 32px;
+  background-color: #ffffff;
+}
+
+.consulta-modal-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.consulta-modal-close-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.consulta-modal-close-btn:hover {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+/* Cuerpo — layout de dos columnas como la Form Modal */
+.consulta-modal-body {
+  display: flex;
+  border-top: 1px solid #f1f5f9;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Panel izquierdo — documentos y filiación (Ahora panel único a ancho completo) */
+.consulta-left-panel {
+  flex: 1;
+  width: 100%;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.consulta-left-panel::-webkit-scrollbar { width: 5px; }
+.consulta-left-panel::-webkit-scrollbar-track { background: transparent; }
+.consulta-left-panel::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+
+/* Títulos de sección */
+.consulta-section-title {
+  margin: 0 0 8px 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.8px;
+  color: #0f172a;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+/* Secciones individuales de documentos */
+.consulta-item-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.consulta-item-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+/* Tarjeta de archivo */
+.consulta-file-card {
+  display: flex;
+  align-items: center;
+  background: #f8fafc;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  transition: background-color 0.15s;
+}
+
+.consulta-file-card:last-child { margin-bottom: 0; }
+.consulta-file-card:hover { background-color: #f1f5f9; }
+
+.consulta-file-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.consulta-file-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consulta-file-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.consulta-file-meta {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Botón de previsualizar */
+.btn-consulta-ver {
+  background: none;
+  border: none;
+  color: #0052cc;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.btn-consulta-ver:hover {
+  color: #003d99;
+  background-color: #e0f2fe;
+}
+
+/* Tarjeta CURP con copiar */
+.consulta-curp-text-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #f1f5f9;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 6px;
+}
+
+.consulta-curp-value {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #0f172a;
+  letter-spacing: 1px;
+}
+
+.btn-consulta-copy {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.btn-consulta-copy:hover {
+  color: #0f172a;
+  background-color: #e2e8f0;
+}
+
+/* Fila de Filiación */
+.consulta-filiacion-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.consulta-filiacion-card {
+  background-color: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consulta-filiacion-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.consulta-filiacion-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-top: 2px;
+}
+
+/* Estado vacío */
+.consulta-empty-text {
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+  margin: 20px 0;
+}
+
+
+
+/* Footer */
+.consulta-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 24px 32px;
+  border-top: 1px solid #f1f5f9;
+  background-color: #ffffff;
+}
+
+.btn-consulta-cerrar {
+  padding: 12px 24px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background-color: #e2e8f0;
+  color: #334155;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-consulta-cerrar:hover {
+  background-color: #cbd5e1;
+}

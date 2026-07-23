@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import '../css/DashboardPage.css';
 
-/* Componente de Círculo de Progreso */
 const ProgressCircle = ({ percentage }) => {
   const radius = 22;
   const circumference = 2 * Math.PI * radius;
@@ -59,6 +58,7 @@ const DashboardPage = () => {
   const navigate = useNavigate();
 
   const [perfilData, setPerfilData] = useState(null);
+  const [porcentajePerfil, setPorcentajePerfil] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Carga de datos del perfil desde el backend
@@ -68,6 +68,11 @@ const DashboardPage = () => {
         setLoading(true);
         const data = await getPerfil();
         setPerfilData(data.perfil);
+        // Usar el porcentaje calculado por el backend (fuente de verdad única)
+        setPorcentajePerfil(typeof data.porcentaje_completitud === 'number'
+          ? data.porcentaje_completitud
+          : 0
+        );
       } catch (err) {
         console.error('Error al cargar perfil:', err);
         showToast('error', 'No se pudo cargar la información de tu perfil.');
@@ -84,7 +89,6 @@ const DashboardPage = () => {
     navigate('/login');
   };
 
-  // Obtener primer nombre de forma segura
   const primerNombre = usuario?.nombre_completo
     ? usuario.nombre_completo.split(' ')[0]
     : 'Usuario';
@@ -101,23 +105,21 @@ const DashboardPage = () => {
 
   const totalCampos = camposPerfil.length;
   const completados = camposPerfil.filter((c) => c.completo).length;
-  const porcentajePerfil = totalCampos > 0 ? Math.round((completados / totalCampos) * 100) : 0;
+  const porcentajePerfilCalculado = totalCampos > 0 ? Math.round((completados / totalCampos) * 100) : 0;
+  const porcentaje = porcentajePerfil || porcentajePerfilCalculado;
 
   return (
     <div className="dashboard-layout">
       {/* SIDEBAR MODULAR INTEGRADO */}
       <Sidebar onLogout={handleLogout} />
-
-      {/* CONTENIDO PRINCIPAL */}
       <main className="dashboard-main">
-        {/* Barra Superior */}
         <header className="dashboard-topbar">
           <h1 className="topbar-title">Dashboard</h1>
           <div className="topbar-actions">
             <button className="topbar-icon-btn" aria-label="Notificaciones">
               <Bell size={20} />
             </button>
-            <div className="topbar-avatar" onClick={() => navigate('/perfil')} title="Ver Perfil">
+            <div className="topbar-avatar" onClick={() => navigate('/perfil')} title="Ver Perfil" style={{ cursor: 'pointer' }}>
               <User size={20} />
             </div>
           </div>
@@ -125,7 +127,6 @@ const DashboardPage = () => {
 
         {/* Cuerpo del Dashboard */}
         <div className="dashboard-body">
-          {/* Tarjeta de Bienvenida */}
           <div className="welcome-card fade-in">
             <h2 className="welcome-title">Bienvenid@ {primerNombre}</h2>
             <p className="welcome-subtitle">
@@ -135,7 +136,7 @@ const DashboardPage = () => {
 
           {/* Grid de Estadísticas y Perfil */}
           <div className="dashboard-grid fade-in">
-            
+
             {/* Columna Izquierda: Grid de Estadísticas 2x2 */}
             <div className="stats-grid">
               {/* Total Documentos */}

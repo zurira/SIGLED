@@ -15,6 +15,8 @@ import DashboardPage from './pages/DashboardPage';
 import RecuerdosPage from './pages/RecuerdosPage';
 import { RecuerdosProvider } from './context/RecuerdosContext';
 import ContactoPage from './pages/ContactoPage';
+import PerfilPage from './pages/PerfilPage';
+import DocumentosPage from './pages/DocumentosPage';
 
 // Componente para proteger rutas privadas
 const PrivateRoute = ({ children }) => {
@@ -63,7 +65,9 @@ function App() {
             {/* Rutas Privadas */}
             <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
             <Route path="/recuerdos" element={<PrivateRoute><RecuerdosPage /></PrivateRoute>} />
-          <Route path="/contactos" element={<PrivateRoute><ContactoPage /></PrivateRoute>} /> {/* <-- 2. Añadimos la ruta protegida */}
+            <Route path="/contactos" element={<PrivateRoute><ContactoPage /></PrivateRoute>} />
+            <Route path="/perfil" element={<PrivateRoute><PerfilPage /></PrivateRoute>} />
+            <Route path="/documentos" element={<PrivateRoute><DocumentosPage /></PrivateRoute>} />
 
             {/* Redirección por defecto */}
             <Route path="*" element={<Navigate to="/login" replace />} />

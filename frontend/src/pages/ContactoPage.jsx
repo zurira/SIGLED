@@ -4,12 +4,15 @@ import { useToast } from '../context/ToastContext';
 import contactoService from '../services/contactos.services';
 import FormContactoModal from '../components/contactos/FormContactoModal';
 import DetalleContactoModal from '../components/contactos/DetalleContactoModal';
-import { Search, Edit2, Trash2, RefreshCw, Eye } from 'lucide-react';
+import Sidebar from '../components/navigation/Sidebar';
+import { Search, Edit2, Trash2, RefreshCw, Eye, User, Bell } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import '../css/contactos.css';
 
 const ContactoPage = () => {
-  const { usuario } = useAuth() || {};
+  const { usuario, logoutUser } = useAuth() || {};
   const { showToast } = useToast();
+  const navigate = useNavigate();
   
   const [contactos, setContactos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -82,17 +85,24 @@ const ContactoPage = () => {
     c.correo_contacto1?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleLogout = () => {
+    logoutUser();
+    navigate('/login');
+  };
+
   return (
     <div className="documentos-container">
+      <Sidebar onLogout={handleLogout} />
       <div className="documentos-main-content">
         <header className="doc-header">
           <h1>Contactos</h1>
           <div className="header-actions">
             <button className="notification-btn">
+              <Bell size={20} />
               <span className="notification-badge"></span>
             </button>
-            <div className="user-avatar">
-              {usuario?.nombre ? usuario.nombre.charAt(0).toUpperCase() : 'U'}
+            <div className="topbar-avatar" onClick={() => navigate('/perfil')} title="Ver Perfil" style={{ cursor: 'pointer' }}>
+              <User size={20} />
             </div>
           </div>
         </header>
