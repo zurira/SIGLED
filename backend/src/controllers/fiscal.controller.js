@@ -21,7 +21,7 @@ async function registrar(req, res) {
 
 async function obtener(req, res) {
   try {
-    return res.json({ fiscal: await fiscalService.obtener(req.params.documentoId) });
+    return res.json(await fiscalService.obtener(req.params.documentoId, req.usuario.id));
   } catch (e) { return handleError(res, e); }
 }
 

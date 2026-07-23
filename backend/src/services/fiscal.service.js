@@ -24,10 +24,13 @@ async function registrar(usuarioId, body, file) {
   return documentoId;
 }
 
-async function obtener(documentoId) {
+async function obtener(documentoId, usuarioId) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
   const fiscal = await fiscalModel.obtenerFiscal(documentoId);
   if (!fiscal) throw { status: 404, message: 'Perfil fiscal no encontrado.' };
-  return fiscal;
+  const archivos = await documentoModel.listarArchivos(documentoId);
+  return { ...fiscal, archivos };
 }
 
 async function actualizar(documentoId, usuarioId, body, file) {
