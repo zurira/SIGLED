@@ -1,36 +1,47 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FileText, Heart, Users, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  LayoutDashboard,
+  FileText,
+  Heart,
+  Users,
+  LogOut,
+  ShieldCheck,
+  KeySquare,
+} from 'lucide-react';
 import '../../css/Sidebar.css';
+
+const MENU_ITEMS = [
+  {
+    name: 'Dashboard',
+    path: '/dashboard',
+    icon: LayoutDashboard,
+  },
+  {
+    name: 'Documentos',
+    path: '/documentos',
+    icon: FileText,
+  },
+  {
+    name: 'Recuerdos',
+    path: '/recuerdos',
+    icon: Heart,
+  },
+  {
+    name: 'Contactos',
+    path: '/contactos',
+    icon: Users,
+  },
+  {
+    name: 'Matriz de Permisos',
+    path: '/matriz-permisos',
+    icon: KeySquare,
+  },
+];
 
 const Sidebar = ({ onLogout }) => {
   const location = useLocation();
-  const navigate = useNavigate();
-
-  const menuItems = [
-    {
-      name: 'Dashboard',
-      path: '/dashboard',
-      icon: LayoutDashboard,
-    },
-    {
-      name: 'Documentos',
-      path: '/documentos',
-      icon: FileText,
-    },
-    {
-      name: 'Recuerdos',
-      path: '/recuerdos',
-      icon: Heart,
-      comingSoon: true,
-    },
-    {
-      name: 'Contactos',
-      path: '/contactos',
-      icon: Users,
-      comingSoon: true,
-    },
-  ];
+  const navigate  = useNavigate();
 
   return (
     <aside className="sidebar-container">
@@ -45,24 +56,17 @@ const Sidebar = ({ onLogout }) => {
 
         {/* Menú */}
         <nav className="sidebar-nav">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path;
-
+          {MENU_ITEMS.map(({ name, path, icon: Icon }) => {
+            const isActive = location.pathname === path;
             return (
               <button
-                key={item.name}
-                onClick={() => {
-                  if (item.comingSoon) {
-                    navigate(item.path);
-                  } else {
-                    navigate(item.path);
-                  }
-                }}
+                key={path}
+                onClick={() => navigate(path)}
                 className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
               >
                 <Icon size={18} />
-                <span>{item.name}</span>
+                <span>{name}</span>
               </button>
             );
           })}

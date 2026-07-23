@@ -285,3 +285,50 @@ export const deleteFinanzaArchivo = async (documentoId, archivoId) => {
 
 
 
+
+
+// ─── Matriz de Accesos ──────────────────────────────────────────────────────
+/**
+ * Obtener matriz de accesos para una categoría
+ * @param {string} categoria - IDENTIDAD, FINANZAS, BIENES, FISCAL, INFORMATIVOS, PREVISION
+ */
+export const obtenerMatrizCategoria = async (categoria) => {
+  const res = await api.get(`/documentos/matriz/categoria/${categoria}`);
+  return res.data;
+};
+
+/**
+ * Obtener matriz de accesos para recuerdos
+ */
+export const obtenerMatrizRecuerdos = async () => {
+  const res = await api.get('/documentos/matriz/recuerdos');
+  return res.data;
+};
+
+/**
+ * Guardar permisos de la matriz
+ * @param {array} permisos - [{ contactoId, documentoId, recuerdoId, permiso }]
+ */
+export const guardarMatrizPermisos = async (permisos) => {
+  const res = await api.post('/documentos/matriz', { permisos });
+  return res.data;
+};
+
+/**
+ * Eliminar permiso individual
+ * @param {number} contactoId
+ * @param {number} documentoId
+ */
+export const eliminarPermisoMatriz = async (contactoId, documentoId) => {
+  const res = await api.delete(`/documentos/matriz/${contactoId}/${documentoId}`);
+  return res.data;
+};
+
+/**
+ * Obtener resumen de permisos asignados a un contacto
+ * @param {number} contactoId
+ */
+export const obtenerPermisosContacto = async (contactoId) => {
+  const res = await api.get(`/documentos/matriz/contacto/${contactoId}`);
+  return res.data;
+};

@@ -395,3 +395,129 @@
 .figma-btn-publish:hover {
   background-color: #0842a0;
 }
+
+
+/* ── DetalleContactoModal: Nivel de Acceso ── */
+.detalle-acceso-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 0;
+  color: #94a3b8;
+  font-size: 0.875rem;
+}
+
+.detalle-acceso-spin {
+  animation: detalle-rotation 0.8s linear infinite;
+}
+
+@keyframes detalle-rotation {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Lista agrupada de permisos */
+.detalle-acceso-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  max-height: 340px;
+  padding-right: 4px;
+}
+
+.detalle-acceso-lista::-webkit-scrollbar { width: 4px; }
+.detalle-acceso-lista::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+
+.detalle-acceso-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Encabezado de categoría — solo tipografía en gris */
+.detalle-acceso-categoria {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #94a3b8;
+  margin: 0 0 4px 0;
+}
+
+/* Ítem — fondo blanco, borde sutil, sin colores de fondo */
+.detalle-acceso-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #fafbfc;
+  font-size: 0.85rem;
+}
+
+.detalle-acceso-icono   { flex-shrink: 0; }
+.detalle-acceso-info    { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.detalle-acceso-titulo  { font-weight: 500; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Badge borrador — solo texto gris, sin fondo amarillo */
+.detalle-acceso-borrador {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94a3b8;
+  width: fit-content;
+}
+
+/* Nivel de acceso — tipografía de color según tipo */
+.detalle-acceso-nivel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Color del ícono y del nivel — solo el ícono y el texto, sin fondo */
+.perm-correo  .detalle-acceso-icono,
+.perm-correo  .detalle-acceso-nivel  { color: #f59e0b; }
+
+.perm-lectura .detalle-acceso-icono,
+.perm-lectura .detalle-acceso-nivel  { color: #3b82f6; }
+
+.perm-total   .detalle-acceso-icono,
+.perm-total   .detalle-acceso-nivel  { color: #10b981; }
+
+.perm-ninguno .detalle-acceso-icono,
+.perm-ninguno .detalle-acceso-nivel  { color: #94a3b8; }
+
+/* Botón ir a la matriz */
+.detalle-btn-gestionar {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: transparent;
+  color: #0052cc;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s;
+}
+
+.detalle-btn-gestionar:hover { background: #f8fafc; }
+
+/* Link inline en estado vacío */
+.detalle-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #0052cc;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: inherit;
+}

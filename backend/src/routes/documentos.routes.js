@@ -12,6 +12,7 @@ const informativosCtrl = require('../controllers/informativos.controller');
 const previsionCtrl = require('../controllers/prevision.controller');
 const testamentoCtrl = require('../controllers/testamento.controller');
 const documentosCtrl = require('../controllers/documentos.controller');
+const matrizAccesosCtrl = require('../controllers/matriz_accesos.controller');
 
 // Todos los endpoints requieren autenticación
 router.use(protegerRuta);
@@ -96,6 +97,13 @@ router.delete('/testamento/:id',         testamentoCtrl.eliminar);
 
 // ─── Publicar / Despublicar (general) ────────────────────────────────────
 router.patch('/:documentoId/estado', documentosCtrl.cambiarEstado);
+
+// ─── Matriz de Accesos ─────────────────────────────────────────────────────
+router.get('/matriz/contacto/:contactoId',        matrizAccesosCtrl.obtenerPermisosContacto);
+router.get('/matriz/categoria/:categoria',         matrizAccesosCtrl.obtenerMatrizCategoria);
+router.get('/matriz/recuerdos',                    matrizAccesosCtrl.obtenerMatrizRecuerdos);
+router.post('/matriz',                             matrizAccesosCtrl.guardarMatriz);
+router.delete('/matriz/:contactoId/:documentoId',  matrizAccesosCtrl.eliminarPermiso);
 
 // ─── Estado y Reemplazo de Documentos ──────────────────────────────────────
 // router.patch('/:id/estado',              documentosCtrl.actualizarEstadoDocumento);

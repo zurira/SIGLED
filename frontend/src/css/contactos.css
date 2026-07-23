@@ -339,3 +339,48 @@
   color: #475569;
   font-weight: 500;
 }
+
+
+/* ─── Botón de volver a directorio ─── */
+.back-to-directorio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-to-directorio-btn:hover {
+  background: #f1f5f9;
+  border-color: #0052cc;
+  color: #0052cc;
+}
+
+/* ─── Botón Gestionar Acceso / Matriz de Permisos ─── */
+.gestionar-acceso-btn,
+.gestionar-acceso-btn {
+  padding: 10px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.gestionar-acceso-btn:hover {
+  background: #f0f9ff;
+  border-color: #0052cc;
+  color: #0052cc;
+}
