@@ -54,10 +54,14 @@ async function actualizarInformativo(informativoId, datos) {
 async function listarInformativos(usuarioId) {
   const [rows] = await pool.execute(
     `SELECT d.id AS documento_id, d.titulo, d.publicado, d.creado_en,
-            i.id, i.titulo AS acc_titulo, i.url_acceso,
-            i.usuario_cifrado, i.descripcion
+            a.ruta_almacenamiento,
+            i.id, i.tipo_informativo_id, i.titulo AS acc_titulo, i.url_acceso,
+            i.usuario_cifrado, i.descripcion,
+            ti.nombre AS tipo_nombre
      FROM informativos i
      JOIN documentos d ON d.id = i.documento_id
+     LEFT JOIN tipos_informativo ti ON ti.id = i.tipo_informativo_id
+     LEFT JOIN archivos a ON a.documento_id = d.id
      WHERE d.usuario_id = ?
      ORDER BY d.creado_en DESC`,
     [usuarioId]
@@ -65,7 +69,7 @@ async function listarInformativos(usuarioId) {
   return rows.map((r) => ({
     ...r,
     usuario: desencriptar(r.usuario_cifrado),
-    // Contraseña nunca se expone en el listado, solo en consulta individual
+    archivo_path: r.ruta_almacenamiento,
   }));
 }
 

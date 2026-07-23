@@ -25,7 +25,7 @@ async function registrar(usuarioId, body, file) {
   const categoriaId = await documentoModel.obtenerCategoriaId('INFORMATIVOS');
   const archivoData = buildArchivoData(file);
   const documentoId = await documentoModel.crearDocumento(
-    usuarioId, categoriaId, titulo, body.descripcion, archivoData
+    usuarioId, categoriaId, titulo, body.descripcion || null, archivoData
   );
   if (body.publicado !== undefined) {
     await documentoModel.actualizarPublicado(documentoId, usuarioId, body.publicado === 'true');
@@ -39,7 +39,8 @@ async function obtener(documentoId, usuarioId) {
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
   const info = await informativosModel.obtenerInformativo(documentoId);
   if (!info) throw { status: 404, message: 'Acceso no encontrado.' };
-  return info;
+  const archivos = await documentoModel.listarArchivos(documentoId);
+  return { ...info, archivos };
 }
 
 async function actualizar(documentoId, usuarioId, body, file) {

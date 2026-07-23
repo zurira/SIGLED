@@ -21,7 +21,7 @@ async function registrar(req, res) {
 
 async function obtener(req, res) {
   try {
-    return res.json({ informativo: await informativosService.obtener(req.params.documentoId, req.usuario.id) });
+    return res.json(await informativosService.obtener(req.params.documentoId, req.usuario.id));
   } catch (e) { return handleError(res, e); }
 }
 
