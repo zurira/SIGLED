@@ -1,0 +1,413 @@
+/* ==========================================================
+   MATRIZ DE ACCESOS — Minimalista
+   Prefijo .mat-   |   Paleta: grises neutros + azul #0052cc solo en acción
+   ========================================================== */
+
+/* ── Contenedor ── */
+.mat-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+  background: #ffffff;
+}
+
+/* ── Header ── */
+.mat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.mat-titulo {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 5px 0;
+}
+
+.mat-subtitulo {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.5;
+  max-width: 560px;
+}
+
+/* ── Botón guardar ── */
+.mat-btn-guardar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: not-allowed;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.mat-btn-guardar--activo {
+  background: #0052cc;
+  color: #ffffff;
+  border-color: #0052cc;
+  cursor: pointer;
+}
+
+.mat-btn-guardar--activo:hover {
+  background: #0041a3;
+  border-color: #0041a3;
+}
+
+/* ── Alerta ── */
+.mat-alerta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  animation: mat-slide-in 0.2s ease;
+}
+
+@keyframes mat-slide-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.mat-alerta--success {
+  background: #f8fafc;
+  color: #166534;
+  border: 1px solid #e2e8f0;
+}
+
+.mat-alerta--error {
+  background: #f8fafc;
+  color: #991b1b;
+  border: 1px solid #e2e8f0;
+}
+
+/* ── Tabs ── */
+.mat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mat-tab {
+  padding: 8px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+
+.mat-tab:hover:not(.mat-tab--activo) {
+  color: #1e293b;
+}
+
+.mat-tab--activo {
+  color: #0052cc;
+  font-weight: 600;
+  border-bottom-color: #0052cc;
+}
+
+/* ── Tabla ── */
+.mat-tabla-wrapper {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.mat-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.mat-tabla thead {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mat-th-doc {
+  padding: 11px 16px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  min-width: 220px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.mat-th-contacto {
+  padding: 11px 14px;
+  text-align: center;
+  min-width: 150px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.mat-th-contacto:last-child { border-right: none; }
+
+.mat-contacto-nombre {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.mat-contacto-rol {
+  display: block;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+/* ── Filas ── */
+.mat-fila {
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.1s;
+}
+
+.mat-fila:last-child { border-bottom: none; }
+.mat-fila:hover      { background: #fafbfc; }
+
+.mat-td-doc {
+  padding: 11px 16px;
+  border-right: 1px solid #f1f5f9;
+  background: #fafbfc;
+  min-width: 220px;
+  vertical-align: middle;
+}
+
+.mat-doc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mat-doc-titulo {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #1e293b;
+  word-break: break-word;
+}
+
+/* Fila borrador */
+.mat-fila--borrador .mat-td-doc {
+  background: #fafbfc;
+}
+
+/* Badge borrador — solo tipografía, sin fondo de color */
+.mat-badge-borrador {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94a3b8;
+  width: fit-content;
+}
+
+.mat-td-selector {
+  padding: 7px 10px;
+  text-align: center;
+  border-right: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.mat-td-selector:last-child { border-right: none; }
+
+/* ── Selector de permiso ── */
+.mat-selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  width: 100%;
+  min-width: 140px;
+  transition: border-color 0.15s;
+}
+
+.mat-selector:focus-within {
+  border-color: #0052cc;
+}
+
+/* El ícono toma el color del tipo seleccionado */
+.mat-selector-icono {
+  flex-shrink: 0;
+  margin-left: 8px;
+  pointer-events: none;
+}
+
+/* Colores de ícono por tipo — solo el ícono, sin fondo */
+.mat-selector--permiso-ninguno  .mat-selector-icono { color: #94a3b8; }
+.mat-selector--permiso-correo   .mat-selector-icono { color: #f59e0b; }
+.mat-selector--permiso-lectura  .mat-selector-icono { color: #3b82f6; }
+.mat-selector--permiso-total    .mat-selector-icono { color: #10b981; }
+
+.mat-select {
+  flex: 1;
+  padding: 7px 4px 7px 5px;
+  border: none;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+}
+
+.mat-selector-chevron {
+  flex-shrink: 0;
+  margin-right: 6px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+/* ── Estado vacío ── */
+.mat-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 60px 20px;
+}
+
+.mat-vacio-icono { color: #cbd5e1; }
+
+.mat-vacio-texto {
+  font-size: 0.875rem;
+  color: #94a3b8;
+  font-weight: 400;
+  margin: 0;
+  text-align: center;
+}
+
+/* ── Loading ── */
+.mat-estado-pantalla {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 280px;
+  font-size: 0.875rem;
+  color: #94a3b8;
+}
+
+/* ── Info box ── */
+.mat-info-box {
+  border-top: 1px solid #f1f5f9;
+  padding-top: 20px;
+}
+
+.mat-info-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  color: #94a3b8;
+}
+
+.mat-info-titulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.mat-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.mat-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+}
+
+/* Colores de ícono en el info box — solo el ícono */
+.mat-info-item--permiso-ninguno  .mat-info-icono { color: #94a3b8; }
+.mat-info-item--permiso-correo   .mat-info-icono { color: #f59e0b; }
+.mat-info-item--permiso-lectura  .mat-info-icono { color: #3b82f6; }
+.mat-info-item--permiso-total    .mat-info-icono { color: #10b981; }
+
+.mat-info-icono { flex-shrink: 0; margin-top: 1px; }
+
+.mat-info-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 2px 0;
+}
+
+.mat-info-desc {
+  font-size: 0.77rem;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Nota borradores */
+.mat-info-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.mat-info-nota svg { flex-shrink: 0; margin-top: 1px; color: #94a3b8; }
+
+/* ── Spinner ── */
+.mat-spin {
+  animation: mat-rotation 0.8s linear infinite;
+}
+
+@keyframes mat-rotation {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .mat-container    { padding: 16px; gap: 16px; }
+  .mat-header       { flex-direction: column; }
+  .mat-btn-guardar  { width: 100%; justify-content: center; }
+  .mat-tabs         { gap: 0; }
+  .mat-th-doc, .mat-td-doc      { min-width: 140px; }
+  .mat-th-contacto, .mat-td-selector { min-width: 120px; }
+  .mat-info-grid    { grid-template-columns: 1fr; }
+}
