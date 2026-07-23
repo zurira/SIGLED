@@ -1,4 +1,5 @@
 const ContactoModel = require('../models/contacto.model');
+const matrizAccesosService = require('./matriz_accesos.service');
 
 const ContactoService = {
     async registrarContacto(titular_id, datos) {
@@ -78,6 +79,10 @@ const ContactoService = {
         if (!eliminado) {
             throw { status: 404, message: "Contacto no encontrado." };
         }
+
+        // Limpiar todos los permisos de la matriz para este contacto
+        await matrizAccesosService.limpiarPermisosPorContacto(id);
+
         return { message: "El contacto han sido eliminado y su acceso revocado correctamente." }; // Mensaje exacto DFR[cite: 2]
     }
 };
