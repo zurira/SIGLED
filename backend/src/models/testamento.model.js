@@ -130,8 +130,26 @@ async function listarTestamentos(usuarioId) {
   return rows;
 }
 
+async function actualizarTestamento(testamentoId, datos) {
+  const {
+    tipo_testamento, notario_nombre, notaria_numero, lugar_firma, fecha_firma, instrumento_numero, notas
+  } = datos;
+  await pool.execute(
+    `UPDATE testamentos SET
+       tipo_testamento = ?, notario_nombre = ?, notaria_numero = ?,
+       lugar_firma = ?, fecha_firma = ?, instrumento_numero = ?, notas = ?
+     WHERE id = ?`,
+    [
+      tipo_testamento, notario_nombre, notaria_numero,
+      lugar_firma, fecha_firma, instrumento_numero, notas || null,
+      testamentoId
+    ]
+  );
+}
+
 module.exports = {
   crearTestamento,
+  actualizarTestamento,
   guardarHerederos,
   guardarAlbaceas,
   obtenerTestamento,

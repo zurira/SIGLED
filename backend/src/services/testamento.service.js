@@ -69,8 +69,41 @@ async function obtener(documentoId, usuarioId) {
 
   const herederos = await testamentoModel.listarHerederos(testamento.id);
   const albaceas = await testamentoModel.listarAlbaceas(testamento.id);
+  const archivos = await documentoModel.listarArchivos(documentoId);
 
-  return { testamento, herederos, albaceas };
+  return { testamento, herederos, albaceas, archivos };
+}
+
+async function actualizar(documentoId, usuarioId, body, file) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+
+  const testamento = await testamentoModel.obtenerTestamento(documentoId);
+  if (!testamento) throw { status: 404, message: 'Testamento no encontrado.' };
+
+  // Actualizar los datos del testamento
+  await testamentoModel.actualizarTestamento(testamento.id, body);
+
+  // Actualizar estado_documento si viene
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+  }
+
+  // Subir nuevo archivo si llega uno
+  if (file) {
+    const archivoData = buildArchivoData(file);
+    await documentoModel.reemplazarDocumento(documentoId, usuarioId, archivoData);
+  }
+
+  // Actualizar herederos y albaceas si vienen
+  if (body.herederos) {
+    const herederos = JSON.parse(body.herederos);
+    await testamentoModel.guardarHerederos(testamento.id, herederos);
+  }
+  if (body.albaceas) {
+    const albaceas = JSON.parse(body.albaceas);
+    await testamentoModel.guardarAlbaceas(testamento.id, albaceas);
+  }
 }
 
 async function eliminar(documentoId, usuarioId) {
@@ -82,5 +115,6 @@ module.exports = {
   listar,
   registrar,
   obtener,
+  actualizar,
   eliminar
 };

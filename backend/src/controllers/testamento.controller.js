@@ -25,6 +25,13 @@ async function obtener(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
+async function actualizar(req, res) {
+  try {
+    await testamentoService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.file);
+    return res.json({ mensaje: 'Testamento actualizado correctamente.' });
+  } catch (e) { return handleError(res, e); }
+}
+
 async function eliminar(req, res) {
   try {
     await testamentoService.eliminar(req.params.id, req.usuario.id);
@@ -32,4 +39,4 @@ async function eliminar(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
-module.exports = { listar, registrar, obtener, eliminar };
+module.exports = { listar, registrar, obtener, actualizar, eliminar };
