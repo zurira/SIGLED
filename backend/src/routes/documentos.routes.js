@@ -48,12 +48,15 @@ router.delete('/finanzas/:documentoId/archivos/:archivoId', finanzasCtrl.elimina
 
 
 // ─── Bienes ───────────────────────────────────────────────────────────────
-router.get('/bienes',                        bienesCtrl.listar);
-router.post('/bienes/inmueble',              handleUpload, bienesCtrl.registrarInmueble);
-router.post('/bienes/mueble',               handleUpload, bienesCtrl.registrarMueble);
-router.post('/bienes/recibo',               handleUpload, bienesCtrl.registrarRecibo);
-router.get('/bienes/:inmuebleId/recibos',   bienesCtrl.listarRecibos);
-router.delete('/bienes/:id',                bienesCtrl.eliminar);
+router.get('/bienes',                            bienesCtrl.listar);
+router.post('/bienes/inmueble',                  handleUpload, bienesCtrl.registrarInmueble);
+router.post('/bienes/mueble',                    handleUpload, bienesCtrl.registrarMueble);
+router.post('/bienes/recibo',                    handleUpload, bienesCtrl.registrarRecibo);
+router.get('/bienes/:documentoId/detail',        bienesCtrl.obtener);
+router.put('/bienes/inmueble/:documentoId',      handleUpload, bienesCtrl.actualizarInmueble);
+router.put('/bienes/mueble/:documentoId',        handleUpload, bienesCtrl.actualizarMueble);
+router.get('/bienes/:inmuebleId/recibos',        bienesCtrl.listarRecibos);
+router.delete('/bienes/:id',                     bienesCtrl.eliminar);
 
 // ─── Fiscal ───────────────────────────────────────────────────────────────
 router.get('/fiscal',                fiscalCtrl.listar);
@@ -70,21 +73,23 @@ router.put('/informativos/:documentoId',   handleUpload, informativosCtrl.actual
 router.delete('/informativos/:id',         informativosCtrl.eliminar);
 
 // ─── Previsión (Seguros + AFORE) ──────────────────────────────────────────
-router.get('/prevision',                 previsionCtrl.listar);
-router.post('/prevision/seguro',         handleUpload, previsionCtrl.registrarSeguro);
-router.post('/prevision/afore',          handleUpload, previsionCtrl.registrarAfore);
-router.get('/prevision/:documentoId',    previsionCtrl.obtener);
-router.delete('/prevision/:id',          previsionCtrl.eliminar);
+router.get('/prevision',                         previsionCtrl.listar);
+router.post('/prevision/seguro',                 handleUpload, previsionCtrl.registrarSeguro);
+router.post('/prevision/afore',                  handleUpload, previsionCtrl.registrarAfore);
+router.get('/prevision/:documentoId',            previsionCtrl.obtener);
+router.put('/prevision/seguro/:documentoId',     handleUpload, previsionCtrl.actualizarSeguro);
+router.put('/prevision/afore/:documentoId',      handleUpload, previsionCtrl.actualizarAfore);
+router.delete('/prevision/:id',                  previsionCtrl.eliminar);
 
 // ─── Testamento ──────────────────────────────────────────────────────────
 router.get('/testamento',                testamentoCtrl.listar);
 router.post('/testamento',               handleUpload, testamentoCtrl.registrar);
 router.get('/testamento/:documentoId',   testamentoCtrl.obtener);
+router.put('/testamento/:documentoId',   handleUpload, testamentoCtrl.actualizar);
 router.delete('/testamento/:id',         testamentoCtrl.eliminar);
 
 // ─── Publicar / Despublicar (general) ────────────────────────────────────
-// COMENTA ESTA LÍNEA:
-// router.patch('/publicar/:documentoId', documentosCtrl.togglePublicado);
+router.patch('/:documentoId/estado', documentosCtrl.cambiarEstado);
 
 // ─── Estado y Reemplazo de Documentos ──────────────────────────────────────
 // router.patch('/:id/estado',              documentosCtrl.actualizarEstadoDocumento);

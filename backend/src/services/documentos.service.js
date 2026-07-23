@@ -77,6 +77,20 @@ class DocumentosService {
         }
         return { mensaje: 'Documento eliminado exitosamente.' };
     }
+
+    async cambiarEstado(documentoId, usuarioId, estadoDocumento) {
+        const esPropio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+        if (!esPropio) {
+            throw { status: 403, message: 'No tienes permisos sobre este documento.' };
+        }
+
+        if (!estadoDocumento || !['borrador', 'publicado'].includes(estadoDocumento)) {
+            throw { status: 400, message: 'Estado inválido. Debe ser "borrador" o "publicado".' };
+        }
+
+        await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, estadoDocumento);
+        return { mensaje: `Documento marcado como ${estadoDocumento}.`, estado_documento: estadoDocumento };
+    }
 }
 
 module.exports = new DocumentosService();

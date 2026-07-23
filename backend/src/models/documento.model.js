@@ -104,6 +104,18 @@ async function reemplazarDocumento(documentoId, usuarioId, archivoData, conn = n
   return result.affectedRows > 0;
 }
 
+async function listarArchivos(documentoId, conn = null) {
+  const c = conn || pool;
+  const [rows] = await c.execute(
+      `SELECT id, nombre_archivo, ruta_almacenamiento, tipo_mime, tamano_bytes, fecha_subida
+     FROM archivos
+     WHERE documento_id = ?
+     ORDER BY fecha_subida DESC`,
+      [documentoId]
+  );
+  return rows;
+}
+
 module.exports = {
   listarPorCategoria,
   crearDocumento,
@@ -114,4 +126,5 @@ module.exports = {
   obtenerCategoriaId,
   verificarPropiedad,
   reemplazarDocumento,
+  listarArchivos,
 };

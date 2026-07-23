@@ -57,9 +57,9 @@ async function eliminarDocumento(req, res) {
 
 async function cambiarEstado(req, res) {
   try {
-    const { id } = req.params;
+    const { documentoId } = req.params;
     const { estado_documento } = req.body;
-    const resultado = await documentoService.cambiarEstado(id, req.usuario.id, estado_documento);
+    const resultado = await documentoService.cambiarEstado(documentoId, req.usuario.id, estado_documento);
     return res.json(resultado);
   } catch (e) {
     return handleError(res, e);

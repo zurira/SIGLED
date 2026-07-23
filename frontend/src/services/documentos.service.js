@@ -60,13 +60,28 @@ export const getBienes = async () => {
   return res.data;
 };
 
+export const getBienDetail = async (id) => {
+  const res = await api.get(`/documentos/bienes/${id}/detail`);
+  return res.data;
+};
+
 export const addInmueble = async (formData) => {
   const res = await api.post('/documentos/bienes/inmueble', formData, multipartConfig);
   return res.data;
 };
 
+export const updateInmueble = async (id, formData) => {
+  const res = await api.put(`/documentos/bienes/inmueble/${id}`, formData, multipartConfig);
+  return res.data;
+};
+
 export const addMueble = async (formData) => {
   const res = await api.post('/documentos/bienes/mueble', formData, multipartConfig);
+  return res.data;
+};
+
+export const updateMueble = async (id, formData) => {
+  const res = await api.put(`/documentos/bienes/mueble/${id}`, formData, multipartConfig);
   return res.data;
 };
 
@@ -148,8 +163,18 @@ export const addSeguro = async (formData) => {
   return res.data;
 };
 
+export const updateSeguro = async (id, formData) => {
+  const res = await api.put(`/documentos/prevision/seguro/${id}`, formData, multipartConfig);
+  return res.data;
+};
+
 export const addAfore = async (formData) => {
   const res = await api.post('/documentos/prevision/afore', formData, multipartConfig);
+  return res.data;
+};
+
+export const updateAfore = async (id, formData) => {
+  const res = await api.put(`/documentos/prevision/afore/${id}`, formData, multipartConfig);
   return res.data;
 };
 
@@ -171,6 +196,11 @@ export const getTestamentos = async () => {
 
 export const addTestamento = async (formData) => {
   const res = await api.post('/documentos/testamento', formData, multipartConfig);
+  return res.data;
+};
+
+export const updateTestamento = async (id, formData) => {
+  const res = await api.put(`/documentos/testamento/${id}`, formData, multipartConfig);
   return res.data;
 };
 
