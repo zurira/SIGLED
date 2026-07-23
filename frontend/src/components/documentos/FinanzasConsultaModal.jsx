@@ -24,11 +24,10 @@ const FinanzasConsultaModal = ({
   const [showMovil, setShowMovil] = useState(false);
   const [showPC, setShowPC]       = useState(false);
 
-  // Enmascarar CLABE (mostrar últimos 4 caracteres, ej: ************5678)
-  const maskClabe = (clabe) => {
+  // Mostrar CLABE completa
+  const displayClabe = (clabe) => {
     if (!clabe) return 'No registrada';
-    if (clabe.length <= 4) return clabe;
-    return '•••• •••• •••• •••• ' + clabe.slice(-4);
+    return clabe;
   };
 
   const getTipoCuentaLabel = (id) => {
@@ -76,15 +75,15 @@ const FinanzasConsultaModal = ({
                 <span className="fin-c-field-value">{finanza.banco || 'No registrado'}</span>
               </div>
               <div className="fin-c-field">
-                <span className="fin-c-field-label">Número de Cuenta (Enmascarado)</span>
+                <span className="fin-c-field-label">Número de Cuenta</span>
                 <span className="fin-c-field-value fin-c-field-value--mono">
-                  {finanza.numero_cuenta ? `•••• •••• •••• ${finanza.numero_cuenta.slice(-4)}` : 'No registrado'}
+                  {finanza.numero_cuenta || 'No registrado'}
                 </span>
               </div>
               <div className="fin-c-field">
-                <span className="fin-c-field-label">CLABE (Enmascarada)</span>
+                <span className="fin-c-field-label">CLABE</span>
                 <span className="fin-c-field-value fin-c-field-value--mono">
-                  {maskClabe(finanza.clabe)}
+                  {displayClabe(finanza.clabe)}
                 </span>
               </div>
               <div className="fin-c-field">
@@ -112,7 +111,7 @@ const FinanzasConsultaModal = ({
                 <span className="fin-c-field-label">Contraseña (Móvil)</span>
                 <div className="fin-c-pass-wrap">
                   <span className="fin-c-pass-text">
-                    {showMovil ? (finanza.contrasena_movil || 'No registrado') : '••••••••'}
+                    {finanza.contrasena_movil ? (showMovil ? finanza.contrasena_movil : '••••••••') : 'No registrado'}
                   </span>
                   {finanza.contrasena_movil && (
                     <button type="button" className="fin-c-eye-btn" onClick={() => setShowMovil(p => !p)}>
@@ -129,7 +128,7 @@ const FinanzasConsultaModal = ({
                 <span className="fin-c-field-label">Contraseña (PC)</span>
                 <div className="fin-c-pass-wrap">
                   <span className="fin-c-pass-text">
-                    {showPC ? (finanza.contrasena_pc || 'No registrado') : '••••••••'}
+                    {finanza.contrasena_pc ? (showPC ? finanza.contrasena_pc : '••••••••') : 'No registrado'}
                   </span>
                   {finanza.contrasena_pc && (
                     <button type="button" className="fin-c-eye-btn" onClick={() => setShowPC(p => !p)}>
@@ -195,33 +194,94 @@ const FinanzasConsultaModal = ({
               <div className="fin-c-section">
                 <p className="fin-c-section-title">INVERSIONES ASOCIADAS</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {inversiones.map((inv, i) => (
-                    <div key={i} className="fin-c-inversion-card">
-                      <span className="fin-c-inversion-type">{inv.tipo_registro}</span>
-                      <div className="fin-c-grid">
-                        <div className="fin-c-field">
-                          <span className="fin-c-field-label">Usuario / Clave</span>
-                          <span className="fin-c-field-value">{inv.usuario || 'N/A'}</span>
-                        </div>
-                        <div className="fin-c-field">
-                          <span className="fin-c-field-label">Correo asociado</span>
-                          <span className="fin-c-field-value">{inv.correo_asociado || 'N/A'}</span>
-                        </div>
-                        {inv.tipo_registro === 'BURSATIL' && (
-                          <>
-                            <div className="fin-c-field">
-                              <span className="fin-c-field-label">Nombre portafolio</span>
-                              <span className="fin-c-field-value">{inv.nombre_portafolio || 'N/A'}</span>
+                  {inversiones.map((inv, i) => {
+                    const [showInvPassword, setShowInvPassword] = React.useState(false);
+                    return (
+                      <div key={i} className="fin-c-inversion-card">
+                        <span className="fin-c-inversion-type">{inv.tipo_registro}</span>
+                        <div className="fin-c-grid">
+                          <div className="fin-c-field">
+                            <span className="fin-c-field-label">Usuario</span>
+                            <span className="fin-c-field-value">{inv.usuario || 'N/A'}</span>
+                          </div>
+                          <div className="fin-c-field">
+                            <span className="fin-c-field-label">Contraseña</span>
+                            <div className="fin-c-pass-wrap">
+                              <span className="fin-c-pass-text">
+                                {inv.contrasena ? (showInvPassword ? inv.contrasena : '••••••••') : 'No registrada'}
+                              </span>
+                              {inv.contrasena && (
+                                <button type="button" className="fin-c-eye-btn"
+                                  onClick={() => setShowInvPassword(p => !p)}>
+                                  {showInvPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                </button>
+                              )}
                             </div>
-                            <div className="fin-c-field">
-                              <span className="fin-c-field-label">Valor estimado</span>
-                              <span className="fin-c-field-value">${inv.valor_estimado || '0.00'}</span>
+                          </div>
+                          <div className="fin-c-field">
+                            <span className="fin-c-field-label">Correo asociado</span>
+                            <span className="fin-c-field-value">{inv.correo_asociado || 'N/A'}</span>
+                          </div>
+                          <div className="fin-c-field">
+                            <span className="fin-c-field-label">Teléfono asociado</span>
+                            <span className="fin-c-field-value">{inv.telefono_asociado || 'N/A'}</span>
+                          </div>
+
+                          {inv.tipo_registro === 'CETES' && (
+                            <>
+                              <div className="fin-c-field">
+                                <span className="fin-c-field-label">Tarjeta asociada</span>
+                                <span className="fin-c-field-value">
+                                  {inv.tarjeta_asociada === 'DEBITO' ? 'Tarjeta de Débito' : 'Tarjeta de Crédito'}
+                                </span>
+                              </div>
+                            </>
+                          )}
+
+                          {inv.tipo_registro === 'BURSATIL' && (
+                            <>
+                              <div className="fin-c-field">
+                                <span className="fin-c-field-label">Tipo de inversión</span>
+                                <span className="fin-c-field-value">{inv.tipo_inversion || 'N/A'}</span>
+                              </div>
+                              <div className="fin-c-field">
+                                <span className="fin-c-field-label">Clave de inversión</span>
+                                <span className="fin-c-field-value">{inv.clave_inversion || 'N/A'}</span>
+                              </div>
+                              <div className="fin-c-field">
+                                <span className="fin-c-field-label">Nombre portafolio</span>
+                                <span className="fin-c-field-value">{inv.nombre_portafolio || 'N/A'}</span>
+                              </div>
+                              <div className="fin-c-field">
+                                <span className="fin-c-field-label">Valor estimado</span>
+                                <span className="fin-c-field-value">${inv.valor_estimado || '0.00'}</span>
+                              </div>
+                              <div className="fin-c-field">
+                                <span className="fin-c-field-label">Tarjeta asociada</span>
+                                <span className="fin-c-field-value">
+                                  {inv.tarjeta_asociada === 'DEBITO' ? 'Tarjeta de Débito' : 'Tarjeta de Crédito'}
+                                </span>
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Beneficiarios de CETES y BURSATIL */}
+                        {(inv.beneficiarios || []).length > 0 && (
+                          <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                            <p className="fin-c-field-label" style={{ marginBottom: '8px' }}>Beneficiarios:</p>
+                            <div className="fin-c-list">
+                              {(inv.beneficiarios || []).map((b, bi) => (
+                                <div key={bi} className="fin-c-list-item">
+                                  {b.nombre}
+                                </div>
+                              ))}
                             </div>
-                          </>
+                          </div>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
               <hr className="fin-c-divider" />

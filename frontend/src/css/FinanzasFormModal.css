@@ -186,23 +186,36 @@
 .fin-input:focus,
 .fin-select:focus { border-color: #0052cc; }
 
-.fin-input-wrap { position: relative; }
-.fin-input-wrap .fin-input { padding-right: 40px; }
+.fin-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.fin-input-wrap .fin-input {
+  padding-right: 40px;
+  flex: 1;
+}
 
 .fin-eye-btn {
   position: absolute;
   right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
   background: none;
   border: none;
   cursor: pointer;
   color: #94a3b8;
-  padding: 2px;
+  padding: 4px 6px;
   display: flex;
   align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+  z-index: 1;
 }
-.fin-eye-btn:hover { color: #475569; }
+.fin-eye-btn:hover { 
+  color: #475569;
+  background: #f1f5f9;
+}
 
 /* Tarjetas (débito/crédito) */
 .fin-card-label {
@@ -518,4 +531,104 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+
+/* ═══════════════════════════════════════
+   CHECKLIST MEJORADO — info + badges
+   ═══════════════════════════════════════ */
+
+.fin-check-item {
+  /* override: alinear al inicio para permitir detalle multi-línea */
+  align-items: flex-start;
+}
+
+.fin-check-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fin-check-detalle {
+  font-size: 0.72rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.fin-check-badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 1px 6px;
+  border-radius: 12px; padding: 4px 12px;
+  text-transform: uppercase;
+  align-self: flex-start;
+}
+.fin-check-badge.subido,
+.fin-check-badge.guardado  { background: #dcfce7; color: #166534; }
+.fin-check-badge.pendiente { background: #fef9c3; color: #854d0e; }
+
+/* ═══════════════════════════════════════
+   SIDEBAR DOCS — info enriquecida
+   ═══════════════════════════════════════ */
+
+.fin-sidebar-doc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fin-sidebar-doc-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fin-sidebar-doc-tipo {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* ═══════════════════════════════════════
+   FOOTER — error banner + layout
+   ═══════════════════════════════════════ */
+
+.fin-footer {
+  /* override: columna para ubicar banner arriba de los botones */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.fin-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.fin-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  padding: 9px 14px;
+  color: #b91c1c;
+  font-size: 0.84rem;
+  font-weight: 500;
+  animation: fin-shake 0.25s ease;
+}
+
+@keyframes fin-shake {
+  0%, 100% { transform: translateX(0); }
+  25%       { transform: translateX(-4px); }
+  75%       { transform: translateX(4px); }
 }

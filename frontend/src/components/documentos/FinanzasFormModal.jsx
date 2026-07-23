@@ -6,14 +6,12 @@
 // ============================================================
 import React, { useRef, useState, useEffect } from 'react';
 import {
-  X, CloudUpload, Trash2, Eye, RefreshCw, Plus, EyeOff, Folder
+  X, CloudUpload, Trash2, Eye, RefreshCw, Plus, EyeOff, Folder, AlertCircle
 } from 'lucide-react';
 import {
   getFinanzas,
-  addFinanzaArchivo,
-  deleteFinanzaArchivo,
-  replaceFinanzaArchivo,
 } from '../../services/documentos.service';
+import AlertBanner from '../common/AlertBanner';
 import '../../css/FinanzasFormModal.css';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -72,6 +70,10 @@ const FinanzasFormModal = ({
   // Passwords show/hide
   const [showMovil, setShowMovil] = useState(false);
   const [showPC, setShowPC]       = useState(false);
+  const [showInversionPasswords, setShowInversionPasswords] = useState({}); // { [invId]: boolean }
+
+  // Mensaje de error inline (reemplaza alert())
+  const [errorMsg, setErrorMsg] = useState('');
 
   // Cuentas existentes para el sidebar
   const [cuentasExistentes, setCuentasExistentes] = useState([]);
@@ -121,23 +123,53 @@ const FinanzasFormModal = ({
     setReplacingId(null);
     setShowMovil(false);
     setShowPC(false);
+    setShowInversionPasswords({});
+    setErrorMsg('');
 
     // Cargar cuentas existentes para el sidebar
     getFinanzas()
       .then(res => setCuentasExistentes(res?.documentos || []))
       .catch(() => setCuentasExistentes([]));
 
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, cuentaInicial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen) return null;
 
-  // ── Checklist ─────────────────────────────────────────────────────────────
+  // ── Checklist — cada ítem incluye tipo, estado y fecha cuando aplica ─────
+  const archivoContrato = filesState.find(f => f.tipo_doc === 'CONTRATO');
   const requisitos = [
-    { label: 'Banco registrado',   done: !!form.banco },
-    { label: 'CLABE (18 dígitos)', done: /^\d{18}$/.test(form.clabe) },
-    { label: 'Correo asociado',    done: !!form.correo_asociado },
-    { label: 'Teléfono asociado',  done: !!form.telefono_asociado },
-    { label: 'Contrato subido',    done: filesState.some(f => f.tipo_doc === 'CONTRATO') },
+    {
+      label:  'Banco registrado',
+      done:   !!form.banco,
+      detalle: form.banco || null,
+    },
+    {
+      label:  'Número de Cuenta',
+      done:   !!form.numero_cuenta,
+      detalle: form.numero_cuenta || null,
+    },
+    {
+      label:  'CLABE (18 dígitos)',
+      done:   /^\d{18}$/.test(form.clabe),
+      detalle: form.clabe || null,
+    },
+    {
+      label:  'Correo asociado',
+      done:   !!form.correo_asociado,
+      detalle: form.correo_asociado || null,
+    },
+    {
+      label:  'Teléfono asociado',
+      done:   !!form.telefono_asociado,
+      detalle: form.telefono_asociado || null,
+    },
+    {
+      label:  'Contrato',
+      tipo:   'CONTRATO',
+      done:   !!archivoContrato,
+      estado: archivoContrato ? (archivoContrato.fileObj ? 'Nuevo' : 'Subido') : 'Pendiente',
+      detalle: archivoContrato?.nombre || null,
+    },
   ];
 
   // ── Beneficiarios ─────────────────────────────────────────────────────────
@@ -152,6 +184,7 @@ const FinanzasFormModal = ({
     tipo_registro: 'CETES', tipo_inversion: '', nombre_portafolio: '',
     usuario: '', contrasena: '', valor_estimado: '', clave_inversion: '',
     correo_asociado: '', telefono_asociado: '', tarjeta_asociada: 'DEBITO',
+    beneficiarios: [],
   }]);
   const removeInversion  = (i) => setInversiones(prev => prev.filter((_, idx) => idx !== i));
   const changeInversion  = (i, field, val) => setInversiones(prev =>
@@ -184,7 +217,8 @@ const FinanzasFormModal = ({
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `http://localhost:4000${f.ruta_almacenamiento}` });
+      const storageBase = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
+      onPreviewCustom({ nombre_archivo: f.nombre, url: `${storageBase}${f.ruta_almacenamiento}` });
     }
   };
 
@@ -216,22 +250,39 @@ const FinanzasFormModal = ({
   // ── Guardar ───────────────────────────────────────────────────────────────
 
   const handleSave = (estado) => {
+    setErrorMsg('');
     const isDraft = estado === 'draft';
 
     if (isDraft) {
       if (!form.banco) {
-        alert('El nombre del banco es obligatorio para guardar el borrador.');
+        setErrorMsg('El nombre del banco es obligatorio para guardar el borrador.');
         return;
       }
     } else {
       // Validaciones publicar
-      if (!form.banco) { alert('El nombre del banco es obligatorio.'); return; }
-      if (!/^\d{18}$/.test(form.clabe)) { alert('La CLABE debe tener exactamente 18 dígitos.'); return; }
-      if (!form.correo_asociado) { alert('El correo asociado es obligatorio.'); return; }
-      if (!form.telefono_asociado) { alert('El teléfono asociado es obligatorio.'); return; }
-      if (beneficiarios.length === 0) { alert('Agrega al menos un beneficiario.'); return; }
+      if (!form.banco) {
+        setErrorMsg('El nombre del banco es obligatorio.');
+        return;
+      }
+      if (!/^\d{18}$/.test(form.clabe)) {
+        setErrorMsg('La CLABE debe tener exactamente 18 dígitos numéricos.');
+        return;
+      }
+      if (!form.correo_asociado) {
+        setErrorMsg('El correo electrónico asociado es obligatorio.');
+        return;
+      }
+      if (!form.telefono_asociado) {
+        setErrorMsg('El número de teléfono asociado es obligatorio.');
+        return;
+      }
+      if (beneficiarios.filter(b => b.nombre?.trim()).length === 0) {
+        setErrorMsg('Agrega al menos un beneficiario para publicar.');
+        return;
+      }
       if (!filesState.some(f => f.tipo_doc === 'CONTRATO')) {
-        alert('Es obligatorio subir al menos un Contrato para publicar.'); return;
+        setErrorMsg('Es obligatorio subir al menos un Contrato para publicar.');
+        return;
       }
     }
 
@@ -263,14 +314,20 @@ const FinanzasFormModal = ({
 
               <div className="fin-form-group">
                 <label className="fin-label">Tipo de registro *</label>
-                <select
-                  className="fin-select"
-                  value={form.tipo_cuenta_id}
-                  onChange={e => setForm({ ...form, tipo_cuenta_id: e.target.value })}
-                  disabled={isEditMode}
-                >
-                  {TIPOS_CUENTA.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-                </select>
+                <div className="vault-toggle-pair">
+                  {TIPOS_CUENTA.map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`vault-toggle-btn ${form.tipo_cuenta_id === t.id ? 'active' : ''}`}
+                      onClick={() => setForm({ ...form, tipo_cuenta_id: t.id })}
+                      disabled={isEditMode}
+                      style={{ opacity: isEditMode ? 0.5 : 1, cursor: isEditMode ? 'not-allowed' : 'pointer' }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="fin-form-row">
@@ -428,6 +485,8 @@ const FinanzasFormModal = ({
                       <Trash2 size={14} /> Eliminar
                     </button>
                   </div>
+
+                  {/* Campos comunes a CETES y BURSATIL */}
                   <div className="fin-form-row">
                     <div className="fin-form-group">
                       <label className="fin-label">Usuario</label>
@@ -435,27 +494,147 @@ const FinanzasFormModal = ({
                         onChange={e => changeInversion(i, 'usuario', e.target.value)} />
                     </div>
                     <div className="fin-form-group">
+                      <label className="fin-label">Contraseña</label>
+                      <div className="fin-input-wrap">
+                        <input className="fin-input" type={showInversionPasswords[i] ? 'text' : 'password'}
+                          placeholder="••••••••" value={inv.contrasena}
+                          onChange={e => changeInversion(i, 'contrasena', e.target.value)} />
+                        <button type="button" className="fin-eye-btn"
+                          onClick={() => setShowInversionPasswords(p => ({ ...p, [i]: !p[i] }))}>
+                          {showInversionPasswords[i] ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="fin-form-row">
+                    <div className="fin-form-group">
                       <label className="fin-label">Correo asociado</label>
                       <input className="fin-input" type="email" placeholder="correo@ejemplo.com"
                         value={inv.correo_asociado}
                         onChange={e => changeInversion(i, 'correo_asociado', e.target.value)} />
                     </div>
-                  </div>
-                  {inv.tipo_registro === 'BURSATIL' && (
-                    <div className="fin-form-row">
-                      <div className="fin-form-group">
-                        <label className="fin-label">Nombre portafolio</label>
-                        <input className="fin-input" placeholder="Portafolio Global A"
-                          value={inv.nombre_portafolio}
-                          onChange={e => changeInversion(i, 'nombre_portafolio', e.target.value)} />
-                      </div>
-                      <div className="fin-form-group">
-                        <label className="fin-label">Valor estimado</label>
-                        <input className="fin-input" type="number" placeholder="$0.00"
-                          value={inv.valor_estimado}
-                          onChange={e => changeInversion(i, 'valor_estimado', e.target.value)} />
-                      </div>
+                    <div className="fin-form-group">
+                      <label className="fin-label">Teléfono asociado</label>
+                      <input className="fin-input" type="tel" placeholder="Ej. 734 854 7584"
+                        value={inv.telefono_asociado}
+                        onChange={e => changeInversion(i, 'telefono_asociado', e.target.value)} />
                     </div>
+                  </div>
+
+                  {/* Campos específicos para CETES */}
+                  {inv.tipo_registro === 'CETES' && (
+                    <>
+                      <div className="fin-form-group">
+                        <label className="fin-label">Tarjeta asociada</label>
+                        <select className="fin-select" value={inv.tarjeta_asociada}
+                          onChange={e => changeInversion(i, 'tarjeta_asociada', e.target.value)}>
+                          <option value="DEBITO">Tarjeta de Débito</option>
+                          <option value="CREDITO">Tarjeta de Crédito</option>
+                        </select>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', marginTop: '12px' }}>
+                        <p className="fin-label" style={{ margin: 0 }}>Beneficiarios</p>
+                        <button type="button" className="fin-btn-add" 
+                          onClick={() => {
+                            // Agregar beneficiario a la inversión actual
+                            if (!inv.beneficiarios) inv.beneficiarios = [];
+                            changeInversion(i, 'beneficiarios', [...(inv.beneficiarios || []), { nombre: '' }]);
+                          }}>
+                          <Plus size={14} /> Agregar
+                        </button>
+                      </div>
+                      {(inv.beneficiarios || []).map((b, bi) => (
+                        <div key={bi} className="fin-beneficiary-row">
+                          <input className="fin-input" placeholder="Nombre completo"
+                            value={b.nombre} onChange={e => {
+                              const updatedBeneficiarios = [...(inv.beneficiarios || [])];
+                              updatedBeneficiarios[bi] = { ...b, nombre: e.target.value };
+                              changeInversion(i, 'beneficiarios', updatedBeneficiarios);
+                            }} />
+                          <button type="button" className="fin-btn-remove"
+                            onClick={() => {
+                              const updatedBeneficiarios = (inv.beneficiarios || []).filter((_, idx) => idx !== bi);
+                              changeInversion(i, 'beneficiarios', updatedBeneficiarios);
+                            }}>
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </>
+                  )}
+
+                  {/* Campos específicos para BURSATIL */}
+                  {inv.tipo_registro === 'BURSATIL' && (
+                    <>
+                      <div className="fin-form-row">
+                        <div className="fin-form-group">
+                          <label className="fin-label">Tipo de inversión</label>
+                          <input className="fin-input" placeholder="Ej. Acciones, Fondos"
+                            value={inv.tipo_inversion}
+                            onChange={e => changeInversion(i, 'tipo_inversion', e.target.value)} />
+                        </div>
+                        <div className="fin-form-group">
+                          <label className="fin-label">Clave de inversión</label>
+                          <input className="fin-input" placeholder="Clave o código"
+                            value={inv.clave_inversion}
+                            onChange={e => changeInversion(i, 'clave_inversion', e.target.value)} />
+                        </div>
+                      </div>
+
+                      <div className="fin-form-row">
+                        <div className="fin-form-group">
+                          <label className="fin-label">Nombre portafolio</label>
+                          <input className="fin-input" placeholder="Portafolio Global A"
+                            value={inv.nombre_portafolio}
+                            onChange={e => changeInversion(i, 'nombre_portafolio', e.target.value)} />
+                        </div>
+                        <div className="fin-form-group">
+                          <label className="fin-label">Valor estimado</label>
+                          <input className="fin-input" type="number" placeholder="$0.00"
+                            value={inv.valor_estimado}
+                            onChange={e => changeInversion(i, 'valor_estimado', e.target.value)} />
+                        </div>
+                      </div>
+
+                      <div className="fin-form-group">
+                        <label className="fin-label">Tarjeta asociada</label>
+                        <select className="fin-select" value={inv.tarjeta_asociada}
+                          onChange={e => changeInversion(i, 'tarjeta_asociada', e.target.value)}>
+                          <option value="DEBITO">Tarjeta de Débito</option>
+                          <option value="CREDITO">Tarjeta de Crédito</option>
+                        </select>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', marginTop: '12px' }}>
+                        <p className="fin-label" style={{ margin: 0 }}>Beneficiarios</p>
+                        <button type="button" className="fin-btn-add" 
+                          onClick={() => {
+                            if (!inv.beneficiarios) inv.beneficiarios = [];
+                            changeInversion(i, 'beneficiarios', [...(inv.beneficiarios || []), { nombre: '' }]);
+                          }}>
+                          <Plus size={14} /> Agregar
+                        </button>
+                      </div>
+                      {(inv.beneficiarios || []).map((b, bi) => (
+                        <div key={bi} className="fin-beneficiary-row">
+                          <input className="fin-input" placeholder="Nombre completo"
+                            value={b.nombre} onChange={e => {
+                              const updatedBeneficiarios = [...(inv.beneficiarios || [])];
+                              updatedBeneficiarios[bi] = { ...b, nombre: e.target.value };
+                              changeInversion(i, 'beneficiarios', updatedBeneficiarios);
+                            }} />
+                          <button type="button" className="fin-btn-remove"
+                            onClick={() => {
+                              const updatedBeneficiarios = (inv.beneficiarios || []).filter((_, idx) => idx !== bi);
+                              changeInversion(i, 'beneficiarios', updatedBeneficiarios);
+                            }}>
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </>
                   )}
                 </div>
               ))}
@@ -506,11 +685,10 @@ const FinanzasFormModal = ({
             </div>
 
             {documentType === '' ? (
-              <div className="fin-dropzone-area disabled" style={{ marginTop: '10px' }}
-                onClick={() => alert('Selecciona el tipo de documento primero.')}>
+              <div className="fin-dropzone-area disabled" style={{ marginTop: '10px' }}>
                 <CloudUpload size={28} className="fin-dropzone-icon" />
                 <p className="fin-dropzone-text-main">Haz clic para cargar</p>
-                <p className="fin-dropzone-text-sub">Soporta PDF, JPG, PNG (máx. 10 MB)</p>
+                <p className="fin-dropzone-text-sub">Primero selecciona el tipo de documento</p>
               </div>
             ) : (
               <div className="fin-dropzone-area" style={{ marginTop: '10px' }}
@@ -539,19 +717,50 @@ const FinanzasFormModal = ({
 
             {/* Checklist */}
             <div>
-              <p className="fin-right-title">TU ARCHIVERO</p>
-              <p className="fin-right-subtitle">Estado actual de tu cuenta bancaria</p>
+              <p className="fin-right-title">ESTADO DE LA CUENTA</p>
+              <p className="fin-right-subtitle">Requisitos completados</p>
               <ul className="fin-checklist">
                 {requisitos.map((r, i) => (
                   <li key={i} className="fin-check-item">
                     <span className={`fin-check-circle ${r.done ? 'done' : 'pending'}`}>
                       {r.done ? '✓' : ''}
                     </span>
-                    <span className="fin-check-label">{r.label}</span>
+                    <div className="fin-check-info">
+                      <span className="fin-check-label">{r.label}</span>
+                      {r.estado !== undefined && (
+                        <span className={`fin-check-badge ${r.done ? 'subido' : 'pendiente'}`}>
+                          {r.estado}
+                        </span>
+                      )}
+                      {r.detalle && (
+                        <span className="fin-check-detalle" title={r.detalle}>{r.detalle}</span>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
             </div>
+
+            {/* Archivos cargados */}
+            {filesState.length > 0 && (
+              <div className="fin-sidebar-section">
+                <p className="fin-right-title">ARCHIVOS CARGADOS</p>
+                <p className="fin-right-subtitle">{filesState.length} archivo{filesState.length !== 1 ? 's' : ''} en el registro</p>
+                {filesState.map((f, i) => (
+                  <div key={f.id} className="fin-sidebar-card" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px' }}>
+                    <span style={{ fontSize: '1.1rem' }}>📄</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <span className="fin-sidebar-card-title" style={{ display: 'block', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {f.nombre}
+                      </span>
+                      <span className="fin-sidebar-card-sub" style={{ display: 'block', fontSize: '0.75rem' }}>
+                        {f.tipo_doc === 'CONTRATO' ? 'Contrato' : 'Otro'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Cuentas ya registradas */}
             {cuentasExistentes.length > 0 && (
@@ -569,35 +778,25 @@ const FinanzasFormModal = ({
               </div>
             )}
 
-            {/* Documentos subidos en esta sesión */}
-            {filesState.length > 0 && (
-              <div className="fin-sidebar-section">
-                <p className="fin-right-title" style={{ marginBottom: '10px' }}>
-                  <Folder size={14} style={{ verticalAlign: 'middle', marginRight: '5px' }} />
-                  Documentos
-                </p>
-                <div className="fin-sidebar-docs">
-                  {filesState.map(f => (
-                    <div key={f.id} className="fin-sidebar-doc-row">
-                      <span style={{ fontSize: '1rem' }}>📄</span>
-                      <span className="fin-sidebar-doc-name" title={f.nombre}>{f.nombre}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
           </div>{/* fin panel derecho */}
         </div>{/* fin body */}
 
         {/* FOOTER */}
         <div className="fin-footer">
-          <button className="fin-btn-draft" onClick={() => handleSave('draft')}>
-            Guardar como Borrador
-          </button>
-          <button className="fin-btn-publish" onClick={() => handleSave('published')}>
-            Publicar documento
-          </button>
+          <AlertBanner
+            type="error"
+            message={errorMsg}
+            onClose={() => setErrorMsg('')}
+            closeable={true}
+          />
+          <div className="fin-footer-actions">
+            <button className="fin-btn-draft" onClick={() => handleSave('draft')}>
+              Guardar como Borrador
+            </button>
+            <button className="fin-btn-publish" onClick={() => handleSave('published')}>
+              Publicar documento
+            </button>
+          </div>
         </div>
 
       </div>
