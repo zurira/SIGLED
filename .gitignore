@@ -24,8 +24,11 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# pruebas
+# Pruebas y scripts sensibles
 backend/pruebaConexion.js
+backend/test-db.js
+backend/showSchema.js
+backend/migrations/
 
 # Subidas de archivos
 backend/uploads/
