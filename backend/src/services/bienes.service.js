@@ -1,5 +1,19 @@
 const documentoModel = require('../models/documento.model');
 const bienesModel = require('../models/bienes.model');
+const path = require('path');
+const fs = require('fs');
+
+// ─── Utilidad: eliminar archivo físico del disco ───────────────────────────
+function borrarArchivoDisco(rutaRelativa) {
+  if (!rutaRelativa) return;
+  try {
+    const nombreArchivo = path.basename(rutaRelativa);
+    const rutaAbsoluta = path.join(__dirname, '..', '..', 'uploads', nombreArchivo);
+    if (fs.existsSync(rutaAbsoluta)) fs.unlinkSync(rutaAbsoluta);
+  } catch (err) {
+    console.warn('No se pudo eliminar archivo físico:', rutaRelativa, err.message);
+  }
+}
 
 function buildArchivoData(file) {
   if (!file) return null;
@@ -128,4 +142,70 @@ async function eliminar(documentoId, usuarioId) {
   if (!eliminado) throw { status: 404, message: 'Bien no encontrado.' };
 }
 
-module.exports = { listar, registrarInmueble, registrarMueble, registrarRecibo, listarRecibos, eliminar };
+// ─── Obtener detalle de un bien por documento_id ──────────────────────────
+async function obtener(documentoId, usuarioId) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+  const bien = await bienesModel.obtenerBienPorDocumento(documentoId);
+  if (!bien) throw { status: 404, message: 'Bien no encontrado.' };
+  
+  // Obtener archivos asociados al documento
+  const archivos = await documentoModel.listarArchivos(documentoId);
+  
+  // Adjuntar recibos si es inmueble
+  if (bien.tipo_bien === 'INMUEBLE') {
+    const recibos = await bienesModel.listarRecibos(bien.id);
+    return { ...bien, archivos, recibos };
+  }
+  return { ...bien, archivos };
+}
+
+// ─── Actualizar bien inmueble ─────────────────────────────────────────────
+async function actualizarInmueble(documentoId, usuarioId, body, file) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+
+  const bien = await bienesModel.obtenerBienPorDocumento(documentoId);
+  if (!bien || bien.tipo_bien !== 'INMUEBLE') throw { status: 404, message: 'Inmueble no encontrado.' };
+
+  // Reemplazar archivo físico si llega uno nuevo
+  if (file) {
+    if (bien.archivo_path) borrarArchivoDisco(bien.archivo_path);
+    const archivoData = buildArchivoData(file);
+    await documentoModel.reemplazarDocumento(documentoId, usuarioId, archivoData);
+  }
+
+  await bienesModel.actualizarInmueble(bien.id, body);
+
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+  }
+}
+
+// ─── Actualizar bien mueble ───────────────────────────────────────────────
+async function actualizarMueble(documentoId, usuarioId, body, file) {
+  const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
+  if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
+
+  const bien = await bienesModel.obtenerBienPorDocumento(documentoId);
+  if (!bien || bien.tipo_bien !== 'MUEBLE') throw { status: 404, message: 'Bien mueble no encontrado.' };
+
+  // Reemplazar archivo físico si llega uno nuevo
+  if (file) {
+    if (bien.archivo_path) borrarArchivoDisco(bien.archivo_path);
+    const archivoData = buildArchivoData(file);
+    await documentoModel.reemplazarDocumento(documentoId, usuarioId, archivoData);
+  }
+
+  await bienesModel.actualizarMueble(bien.id, body);
+
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+  }
+}
+
+module.exports = {
+  listar, registrarInmueble, registrarMueble, registrarRecibo,
+  listarRecibos, eliminar,
+  obtener, actualizarInmueble, actualizarMueble,
+};
