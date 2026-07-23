@@ -14,16 +14,20 @@ const identidadRoutes = require('./routes/identidad.routes');
 const documentosRoutes = require('./routes/documentos.routes');
 const { manejadorErrores } = require('./middlewares/errores.middleware');
 const { ejecutarMigraciones } = require('./config/db.migrator');
+const { protegerRuta } = require('./middlewares/auth.middleware');
 
 const app = express();
 
 // Ejecutar migraciones de BD al arrancar (equivalente a Flyway en Spring Boot)
 ejecutarMigraciones();
 
-// Configuración de CORS para permitir peticiones del frontend (Vite en puerto 5173)
+// Orígenes permitidos: variable de entorno para producción, localhost para desarrollo
+const origenPermitido = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+// Configuración de CORS
 app.use(
   cors({
-    origin: 'http://localhost:5173',
+    origin: origenPermitido,
     credentials: true,
   })
 );
@@ -31,7 +35,13 @@ app.use(
 // Middleware para procesar cuerpos JSON en peticiones
 app.use(express.json());
 
-// Servir la carpeta de subidas de documentos
+// Servir archivos subidos — protegido por autenticación para que solo
+// usuarios autenticados puedan acceder a sus documentos.
+// Los archivos se sirven bajo /api/uploads/:archivo para mantener
+// el prefijo /api uniforme y pasar por el middleware JWT.
+app.use('/api/uploads', protegerRuta, express.static(path.join(__dirname, '..', 'uploads')));
+
+// Mantener /uploads accesible para compatibilidad durante el desarrollo local
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Registrar rutas

@@ -57,6 +57,7 @@ const DashboardPage = () => {
   const navigate = useNavigate();
 
   const [perfilData, setPerfilData] = useState(null);
+  const [porcentajePerfil, setPorcentajePerfil] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -64,6 +65,11 @@ const DashboardPage = () => {
       try {
         const data = await getPerfil();
         setPerfilData(data.perfil);
+        // Usar el porcentaje calculado por el backend (fuente de verdad única)
+        setPorcentajePerfil(typeof data.porcentaje_completitud === 'number'
+          ? data.porcentaje_completitud
+          : 0
+        );
       } catch (err) {
         console.error('Error al cargar perfil:', err);
       } finally {
@@ -84,17 +90,15 @@ const DashboardPage = () => {
     : 'Usuario';
 
   const camposPerfil = [
-    { nombre: 'Fecha de nacimiento', completo: !!usuario?.fecha_nacimiento },
+    { nombre: 'Teléfono',            completo: !!perfilData?.telefono },
     { nombre: 'Ciudad de nacimiento', completo: !!perfilData?.ciudad_nacimiento },
-    { nombre: 'Nacionalidad', completo: !!perfilData?.nacionalidad },
-    { nombre: 'Estado civil', completo: !!perfilData?.estado_civil },
-    { nombre: 'Domicilio', completo: !!perfilData?.direccion },
+    { nombre: 'Nacionalidad',        completo: !!perfilData?.nacionalidad },
+    { nombre: 'Estado civil',        completo: !!perfilData?.estado_civil },
+    { nombre: 'Domicilio',           completo: !!perfilData?.direccion },
     { nombre: 'Nombre de los padres', completo: !!perfilData?.nombre_padres },
   ];
 
-  const totalCampos = camposPerfil.length;
-  const completados = camposPerfil.filter((c) => c.completo).length;
-  const porcentajePerfil = totalCampos > 0 ? Math.round((completados / totalCampos) * 100) : 0;
+  // porcentajePerfil viene del backend — no se recalcula localmente
 
   return (
     <div className="dashboard-layout">

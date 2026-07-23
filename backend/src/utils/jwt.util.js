@@ -7,7 +7,7 @@ const jwt = require('jsonwebtoken');
  * @returns {string}
  */
 const generarToken = (payload, expiresIn) => {
-  const duracion = expiresIn || process.env.JWT_EXPIRES_IN || '1h';
+  const duracion = expiresIn || process.env.JWT_EXPIRES_IN || '4h';
   return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: duracion });
 };
 

@@ -20,15 +20,17 @@ const DocumentsTable = ({ documents, activeCategory, onTogglePublish, onPreview,
           </tr>
         </thead>
         <tbody>
-          {documents.map((doc) => {
+          {documents.map((doc, idx) => {
             const id = doc.documento_id || doc.id;
+            // Generar una clave única combinando tipo de documento + ID + índice como fallback
+            const uniqueKey = `${activeCategory}_${doc.tipo_bien || doc.tipo_inmueble || doc.tipo_bienes_muebles || doc.aseguradora || doc.nombre_administradora || 'doc'}_${id}_${idx}`;
             const title = doc.titulo || doc.titulo_propiedad || `${doc.marca || ''} ${doc.modelo_anio || ''}`;
             const categoryLabel = doc.subTipo || activeCategory;
             const estadoKey = doc.estado_documento || (doc.publicado ? 'publicado' : 'borrador');
             const estadoConf = ESTADO_CONFIG[estadoKey] || ESTADO_CONFIG.borrador;
 
             return (
-              <tr key={id}>
+              <tr key={uniqueKey}>
                 <td className="doc-name-cell-new">{title}</td>
                 <td>{categoryLabel}</td>
                 <td>
@@ -38,17 +40,12 @@ const DocumentsTable = ({ documents, activeCategory, onTogglePublish, onPreview,
                 </td>
                 <td>
                   <div className="doc-actions-cell-new">
-                    <button className="btn-action-icon-new" title="Ver detalle" onClick={() => onPreview(doc)}>
-                      <Eye size={16} />
-                    </button>
                     <button className="btn-action-icon-new" title="Editar" onClick={() => onEdit(doc)}>
                       <Edit size={16} />
                     </button>
-                    {doc.tipo_inmueble && (
-                      <button className="btn-action-icon-new" title="Recibos">
-                        <Layers size={16} />
-                      </button>
-                    )}
+                    <button className="btn-action-icon-new" title="Ver detalle" onClick={() => onPreview(doc)}>
+                      <Eye size={16} />
+                    </button>
                     <button className="btn-action-icon-new delete" title="Eliminar" onClick={() => onDelete(doc)}>
                       <Trash2 size={16} />
                     </button>
