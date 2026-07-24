@@ -16,8 +16,10 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "~1.9.1",
     "mysql2": "^3.22.5",
+    "node-cron": "^4.6.0",
     "nodemailer": "^9.0.1",
-    "pug": "2.0.0-beta11"
+    "pug": "2.0.0-beta11",
+    "ws": "^8.21.1"
   },
   "description": "",
   "main": "app.js",
