@@ -1,0 +1,29 @@
+/* ── Campana de notificaciones ── */
+.nbell-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #0f172a;
+  padding: 6px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.nbell-btn:hover { background: #f1f5f9; }
+
+/* Punto rojo — solo aparece cuando hay no leídas */
+.nbell-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+  pointer-events: none;
+}
