@@ -97,3 +97,22 @@
   background-color: #fef2f2;
   color: #ef4444;
 }
+
+
+/* ── Punto rojo de notificaciones no leídas ── */
+.sidebar-notif-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+  pointer-events: none;
+}
+
+/* Cuando el ítem está activo, el borde del punto combina con el fondo activo */
+.sidebar-nav-item.active .sidebar-notif-dot {
+  border-color: #eff6ff;
+}

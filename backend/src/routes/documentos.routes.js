@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protegerRuta } = require('../middlewares/auth.middleware');
 const upload = require('../middlewares/upload.middleware');
+const { validarArchivo } = require('../middlewares/validarArchivo.middleware');
 
 // Controladores por categoría (modulares)
 const identidadCtrl = require('../controllers/identidad.controller');
@@ -17,7 +18,7 @@ const matrizAccesosCtrl = require('../controllers/matriz_accesos.controller');
 // Todos los endpoints requieren autenticación
 router.use(protegerRuta);
 
-// Middleware para capturar errores de Multer
+// Middleware para capturar errores de Multer y validar magic bytes
 const handleUpload = (req, res, next) => {
   upload.single('archivo')(req, res, (err) => {
     if (err) {
@@ -26,7 +27,8 @@ const handleUpload = (req, res, next) => {
       }
       return res.status(400).json({ error: err.message || 'Error al subir el archivo.' });
     }
-    next();
+    // Validar magic bytes tras Multer
+    validarArchivo(req, res, next);
   });
 };
 

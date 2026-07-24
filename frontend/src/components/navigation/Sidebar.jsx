@@ -1,52 +1,26 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  FileText,
-  Heart,
-  Users,
-  LogOut,
-  ShieldCheck,
-  KeySquare,
+  LayoutDashboard, FileText, Heart,
+  Users, LogOut, ShieldCheck, KeySquare,
 } from 'lucide-react';
 import '../../css/Sidebar.css';
 
 const MENU_ITEMS = [
-  {
-    name: 'Dashboard',
-    path: '/dashboard',
-    icon: LayoutDashboard,
-  },
-  {
-    name: 'Documentos',
-    path: '/documentos',
-    icon: FileText,
-  },
-  {
-    name: 'Recuerdos',
-    path: '/recuerdos',
-    icon: Heart,
-  },
-  {
-    name: 'Contactos',
-    path: '/contactos',
-    icon: Users,
-  },
-  {
-    name: 'Matriz de Permisos',
-    path: '/matriz-permisos',
-    icon: KeySquare,
-  },
+  { name: 'Dashboard',          path: '/dashboard',       icon: LayoutDashboard },
+  { name: 'Documentos',         path: '/documentos',      icon: FileText },
+  { name: 'Recuerdos',          path: '/recuerdos',       icon: Heart },
+  { name: 'Contactos',          path: '/contactos',       icon: Users },
+  { name: 'Matriz de Permisos', path: '/matriz-permisos', icon: KeySquare },
 ];
 
 const Sidebar = ({ onLogout }) => {
   const location = useLocation();
-  const navigate  = useNavigate();
+  const navigate = useNavigate();
 
   return (
     <aside className="sidebar-container">
       <div>
-        {/* Logo */}
         <div className="sidebar-logo-section">
           <div className="sidebar-logo-square">
             <ShieldCheck size={18} />
@@ -54,7 +28,6 @@ const Sidebar = ({ onLogout }) => {
           <span className="sidebar-brand-name">SecureLegacy</span>
         </div>
 
-        {/* Menú */}
         <nav className="sidebar-nav">
           {MENU_ITEMS.map(({ name, path, icon: Icon }) => {
             const isActive = location.pathname === path;
@@ -73,7 +46,6 @@ const Sidebar = ({ onLogout }) => {
         </nav>
       </div>
 
-      {/* Footer */}
       <div className="sidebar-footer">
         <button onClick={onLogout} className="sidebar-btn-logout">
           <LogOut size={18} />

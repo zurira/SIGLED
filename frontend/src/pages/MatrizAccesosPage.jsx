@@ -3,9 +3,10 @@
 // ============================================================
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, User } from 'lucide-react';
+import { User } from 'lucide-react';
 import Sidebar from '../components/navigation/Sidebar';
 import MatrizAccesos from '../components/contactos/MatrizAccesos';
+import NotificacionesBell from '../components/common/NotificacionesBell';
 import { useAuth } from '../context/AuthContext';
 
 const MatrizAccesosPage = () => {
@@ -26,9 +27,7 @@ const MatrizAccesosPage = () => {
         <header className="doc-header">
           <h1>Contactos</h1>
           <div className="header-actions">
-            <button className="notification-btn" aria-label="Notificaciones">
-              <Bell size={20} />
-            </button>
+            <NotificacionesBell />
             <div
               className="topbar-avatar"
               onClick={() => navigate('/perfil')}

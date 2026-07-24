@@ -7,6 +7,7 @@ const contactoRoutes = require('./routes/contactos.routes');
 const perfilRoutes = require('./routes/perfil.routes');
 const identidadRoutes = require('./routes/identidad.routes');
 const documentosRoutes = require('./routes/documentos.routes');
+const notificacionesRoutes = require('./routes/notificaciones.routes');
 const { manejadorErrores } = require('./middlewares/errores.middleware');
 const { ejecutarMigraciones } = require('./config/db.migrator');
 const { protegerRuta } = require('./middlewares/auth.middleware');
@@ -46,6 +47,7 @@ app.use('/api/recuerdos', recuerdoRoutes);
 app.use('/api/perfil', perfilRoutes);
 app.use('/api/identidad', identidadRoutes);
 app.use('/api/documentos', documentosRoutes);
+app.use('/api/notificaciones', notificacionesRoutes);
 
 
 // Manejador global de errores

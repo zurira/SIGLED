@@ -4,14 +4,12 @@ const pool = require('./db');
 async function ejecutarMigraciones() {
   const conn = await pool.getConnection();
   try {
-    console.log('🔄 Ejecutando migraciones de base de datos...');
+    console.log('Ejecutando migraciones de base de datos...');
 
-    // ── Categoría TESTAMENTO ──────────────────────────────────
     await conn.execute(`
       INSERT IGNORE INTO categorias (nombre) VALUES ('TESTAMENTO')
     `);
 
-    // ── Tabla: testamentos ────────────────────────────────────
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS testamentos (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -27,7 +25,6 @@ async function ejecutarMigraciones() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    // ── Tabla: testamento_herederos ───────────────────────────
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS testamento_herederos (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -39,7 +36,6 @@ async function ejecutarMigraciones() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    // ── Tabla: testamento_albaceas ────────────────────────────
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS testamento_albaceas (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -50,7 +46,6 @@ async function ejecutarMigraciones() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    // ── Tabla: bienes_sucesores (terrenos/parcelas) ───────────
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS bienes_sucesores (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -60,7 +55,6 @@ async function ejecutarMigraciones() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    // ── Tabla: finanzas_inversiones (nueva versión CETES/Bursátiles)
     const [colsInversion] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -69,7 +63,6 @@ async function ejecutarMigraciones() {
     `);
 
     if (colsInversion.length === 0) {
-      // La tabla no tiene el nuevo esquema — reemplazarla
       await conn.execute(`DROP TABLE IF EXISTS finanzas_inversiones`);
       await conn.execute(`
         CREATE TABLE finanzas_inversiones (
@@ -90,10 +83,9 @@ async function ejecutarMigraciones() {
           FOREIGN KEY (finanza_id) REFERENCES finanzas(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
       `);
-      console.log('  ✅ finanzas_inversiones migrada al nuevo esquema CETES/Bursátiles');
+      console.log('finanzas_inversiones migrada al nuevo esquema CETES/Bursátiles');
     }
 
-    // ── Agregar campo tipo_seguro a seguros si no existe ─────
     const [colsSeguro] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -105,7 +97,7 @@ async function ejecutarMigraciones() {
         ALTER TABLE seguros
         ADD COLUMN tipo_seguro VARCHAR(50) NULL AFTER documento_id
       `);
-      console.log('  ✅ Campo tipo_seguro agregado a seguros');
+      console.log('Campo tipo_seguro agregado a seguros');
     }
 
     // ── Agregar columna estado_documento a documentos si no existe ──
@@ -121,7 +113,7 @@ async function ejecutarMigraciones() {
         ADD COLUMN estado_documento ENUM('borrador', 'publicado', 'por_corregir')
         DEFAULT 'borrador' AFTER publicado
       `);
-      console.log('  ✅ Columna estado_documento agregada a documentos');
+      console.log('Columna estado_documento agregada a documentos');
     }
 
     // ── Agregar columna actualizado_en a documentos si no existe ──
@@ -137,10 +129,10 @@ async function ejecutarMigraciones() {
         ADD COLUMN actualizado_en TIMESTAMP
         DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER creado_en
       `);
-      console.log('  ✅ Columna actualizado_en agregada a documentos');
+      console.log('Columna actualizado_en agregada a documentos');
     }
 
-    // ── Agregar servicios JSON a bienes_inmuebles si no existe ──
+    // ── Agregar servicios JSON a bienes_inmuebles si no existe
     const [colsServicios] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -149,10 +141,10 @@ async function ejecutarMigraciones() {
     `);
     if (colsServicios.length === 0) {
       await conn.execute(`ALTER TABLE bienes_inmuebles ADD COLUMN servicios JSON NULL AFTER email_arrendador`);
-      console.log('  ✅ Columna servicios (JSON) agregada a bienes_inmuebles');
+      console.log('Columna servicios (JSON) agregada a bienes_inmuebles');
     }
 
-    // ── Agregar obligaciones JSON a bienes_muebles si no existe ──
+    // Agregar obligaciones JSON a bienes_muebles si no existe ──
     const [colsObligaciones] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -161,10 +153,10 @@ async function ejecutarMigraciones() {
     `);
     if (colsObligaciones.length === 0) {
       await conn.execute(`ALTER TABLE bienes_muebles ADD COLUMN obligaciones JSON NULL AFTER funcion`);
-      console.log('  ✅ Columna obligaciones (JSON) agregada a bienes_muebles');
+      console.log('Columna obligaciones (JSON) agregada a bienes_muebles');
     }
 
-    // ── Crear tabla bienes_recibos si no existe ──
+    //Crear tabla bienes_recibos si no existe
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS bienes_recibos (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -181,9 +173,9 @@ async function ejecutarMigraciones() {
         FOREIGN KEY (documento_id) REFERENCES documentos(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    console.log('  ✅ Tabla bienes_recibos verificada/creada');
+    console.log('Tabla bienes_recibos verificada/creada');
 
-    // ── Agregar bien_mueble_id a bienes_recibos si la tabla ya existía pero sin la columna ──
+    // Agregar bien_mueble_id a bienes_recibos si la tabla ya existía pero sin la columna
     const [colsBienMuebleId] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -196,16 +188,16 @@ async function ejecutarMigraciones() {
       try {
          await conn.execute(`ALTER TABLE bienes_recibos ADD FOREIGN KEY (bien_mueble_id) REFERENCES bienes_muebles(id) ON DELETE CASCADE`);
       } catch (e) {}
-      console.log('  ✅ Columna bien_mueble_id agregada a bienes_recibos');
+      console.log('Columna bien_mueble_id agregada a bienes_recibos');
     }
 
-    // ── Crear índice para búsquedas rápidas por estado ──────
+    // Crear índice para búsquedas rápidas por estado
     try {
       await conn.execute(`
         CREATE INDEX IF NOT EXISTS idx_documentos_estado
         ON documentos(usuario_id, estado_documento)
       `);
-      console.log('  ✅ Índice idx_documentos_estado creado');
+      console.log('Índice idx_documentos_estado creado');
     } catch (e) {
       // El índice probablemente ya existe
     }
@@ -220,7 +212,7 @@ async function ejecutarMigraciones() {
       WHERE publicado = FALSE AND estado_documento = 'borrador'
     `);
 
-    // ── Tabla: finanzas_archivos (múltiples contratos por cuenta) ──
+    // Tabla: finanzas_archivos (múltiples contratos por cuenta)
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS finanzas_archivos (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -233,12 +225,57 @@ async function ejecutarMigraciones() {
         FOREIGN KEY (finanza_id) REFERENCES finanzas(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    console.log('  ✅ Tabla finanzas_archivos lista (múltiples contratos)');
+    console.log('Tabla finanzas_archivos lista (múltiples contratos)');
 
-    console.log('✅ Migraciones completadas correctamente.');
+    //  notificaciones
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS notificaciones (
+        id           INT AUTO_INCREMENT PRIMARY KEY,
+        usuario_id   INT NOT NULL,
+        tipo         ENUM(
+                       'VENCIMIENTO',
+                       'ERROR_ARCHIVO',
+                       'LIBERACION',
+                       'ACCESO_FALLIDO',
+                       'RECORDATORIO_CONTACTO',
+                       'RESUMEN_SEMANAL',
+                       'SISTEMA'
+                     ) NOT NULL DEFAULT 'SISTEMA',
+        titulo       VARCHAR(255) NOT NULL,
+        mensaje      TEXT NOT NULL,
+        leida        TINYINT(1) NOT NULL DEFAULT 0,
+        referencia_id   INT NULL COMMENT 'ID del documento relacionado',
+        referencia_tipo VARCHAR(50) NULL COMMENT 'Tipo: DOCUMENTO, CONTACTO, etc.',
+        creado_en    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.execute(`
+      CREATE INDEX IF NOT EXISTS idx_notif_usuario
+      ON notificaciones(usuario_id, leida, creado_en)
+    `);
+    console.log('Tabla notificaciones verificada/creada');
+
+    // login_attempts
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        correo      VARCHAR(255) NOT NULL,
+        ip          VARCHAR(64)  NOT NULL DEFAULT '',
+        exitoso     TINYINT(1)   NOT NULL DEFAULT 0,
+        creado_en   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.execute(`
+      CREATE INDEX IF NOT EXISTS idx_attempts_correo
+      ON login_attempts(correo, creado_en)
+    `);
+    console.log('abla login_attempts verificada/creada');
+
+    console.log('Migraciones completadas correctamente.');
 
   } catch (error) {
-    console.error('❌ Error durante las migraciones:', error.message);
+    console.error('Error durante las migraciones:', error.message);
     // No lanzar el error — el servidor puede continuar con tablas existentes
   } finally {
     conn.release();

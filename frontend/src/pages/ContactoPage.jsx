@@ -5,7 +5,8 @@ import contactoService from '../services/contactos.services';
 import FormContactoModal from '../components/contactos/FormContactoModal';
 import DetalleContactoModal from '../components/contactos/DetalleContactoModal';
 import Sidebar from '../components/navigation/Sidebar';
-import { Search, Edit2, Trash2, RefreshCw, Eye, User, Bell, KeySquare } from 'lucide-react';
+import NotificacionesBell from '../components/common/NotificacionesBell';
+import { Search, Edit2, Trash2, RefreshCw, Eye, User, KeySquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import '../css/contactos.css';
 
@@ -76,9 +77,7 @@ const ContactoPage = () => {
         <header className="doc-header">
           <h1>Contactos</h1>
           <div className="header-actions">
-            <button className="notification-btn" aria-label="Notificaciones">
-              <Bell size={20} />
-            </button>
+            <NotificacionesBell />
             <div
               className="topbar-avatar"
               onClick={() => navigate('/perfil')}

@@ -440,3 +440,50 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ── Banners de alertas en Dashboard ── */
+.dash-alertas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.dash-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.dash-alerta:hover { opacity: 0.85; }
+
+.dash-alerta--critica {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.dash-alerta--vencimiento {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.dash-alerta-icono { flex-shrink: 0; margin-top: 1px; }
+
+.dash-alerta-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.dash-alerta-texto strong { font-weight: 700; }
+.dash-alerta-texto span   { font-weight: 400; opacity: 0.85; }

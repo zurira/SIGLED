@@ -18,7 +18,8 @@ import TestamentoConsultaModal from '../components/documentos/TestamentoConsulta
 import ServiciosModal from '../components/documentos/ServiciosModal';
 import VaultFormModal from '../components/documentos/VaultFormModal';
 import FilePreviewModal from '../components/documentos/FilePreviewModal';
-import { Search, Upload, Edit3, Eye, Trash2, ChevronLeft, ChevronRight, Bell, User, Plus, X, Receipt } from 'lucide-react';
+import { Search, Upload, Edit3, Eye, Trash2, ChevronLeft, ChevronRight, User, Plus, X, Receipt } from 'lucide-react';
+import NotificacionesBell from '../components/common/NotificacionesBell';
 import {
   getIdentidad, addIdentidad, updateIdentidad, deleteIdentidad,
   getFinanzas, addFinanza, updateFinanza, getFinanzaDetail, deleteFinanza,
@@ -959,10 +960,7 @@ const DocumentosPage = () => {
         <header className="doc-header">
           <h1>Documentos</h1>
           <div className="header-actions">
-            <button className="notification-btn">
-              <Bell size={20} />
-              <span className="notification-badge"></span>
-            </button>
+            <NotificacionesBell />
             <div className="topbar-avatar" onClick={() => navigate('/perfil')} title="Ver Perfil" style={{ cursor: 'pointer' }}>
               <User size={20} />
             </div>
