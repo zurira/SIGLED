@@ -3,10 +3,7 @@ const usuarioModel = require('../models/usuario.model');
 const bcrypt = require('bcrypt');
 const pool = require('../config/db');
 
-/**
- * GET /api/perfil
- * Retorna datos del titular + porcentaje de completitud del perfil.
- */
+
 async function obtenerPerfil(req, res) {
   try {
     const usuarioId = req.usuario.id;
@@ -22,23 +19,37 @@ async function obtenerPerfil(req, res) {
   }
 }
 
-/**
- * PUT /api/perfil
- * Actualiza datos del perfil. Opcionalmente cambia contraseña.
- */
+
 async function actualizarPerfil(req, res) {
   try {
     const usuarioId = req.usuario.id;
     const {
       telefono, estado_civil, direccion,
       ciudad_nacimiento, nacionalidad, nombre_padres,
+      nombre_madre, nombre_padre,
+      curp, fecha_nacimiento,
       contrasena_actual, nueva_contrasena, confirmar_contrasena,
     } = req.body;
+
+    // Actualizar campos de la tabla usuarios si vienen en el body
+    if (curp !== undefined) {
+      await pool.execute(
+        'UPDATE usuarios SET curp = ? WHERE id = ?',
+        [curp?.trim().toUpperCase() || null, usuarioId]
+      );
+    }
+    if (fecha_nacimiento !== undefined && fecha_nacimiento !== '') {
+      await pool.execute(
+        'UPDATE usuarios SET fecha_nacimiento = ? WHERE id = ?',
+        [fecha_nacimiento || null, usuarioId]
+      );
+    }
 
     // Guardar datos del perfil
     await perfilModel.guardarPerfil(usuarioId, {
       telefono, estado_civil, direccion,
-      ciudad_nacimiento, nacionalidad, nombre_padres,
+      ciudad_nacimiento, nacionalidad,
+      nombre_padres, nombre_madre, nombre_padre,
     });
 
     // Cambio de contraseña (opcional)

@@ -88,6 +88,39 @@ button, input {
   }
 }
 
+/* ============================================================================
+   RESPONSIVE HAMBURGER & HEADERS
+   ============================================================================ */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hamburger-btn {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: #475467;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.hamburger-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+@media (max-width: 768px) {
+  .hamburger-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 /* Cabeceras de formularios */
 .form-header {
   margin-bottom: 32px;

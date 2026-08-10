@@ -1,9 +1,9 @@
 // ============================================================
 // MatrizAccesosPage — Página dedicada para la Matriz de Permisos
 // ============================================================
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User } from 'lucide-react';
+import { User, Menu } from 'lucide-react';
 import Sidebar from '../components/navigation/Sidebar';
 import MatrizAccesos from '../components/contactos/MatrizAccesos';
 import NotificacionesBell from '../components/common/NotificacionesBell';
@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 const MatrizAccesosPage = () => {
   const { logoutUser } = useAuth() || {};
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = () => {
     logoutUser();
@@ -20,12 +21,17 @@ const MatrizAccesosPage = () => {
 
   return (
     <div className="documentos-container">
-      <Sidebar onLogout={handleLogout} />
+      <Sidebar onLogout={handleLogout} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="documentos-main-content">
         {/* Header */}
         <header className="doc-header">
-          <h1>Contactos</h1>
+          <div className="header-left">
+            <button className="hamburger-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú">
+              <Menu size={22} />
+            </button>
+            <h1>Contactos</h1>
+          </div>
           <div className="header-actions">
             <NotificacionesBell />
             <div

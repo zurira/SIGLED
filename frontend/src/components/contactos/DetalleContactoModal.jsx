@@ -97,25 +97,21 @@ const DetalleContactoModal = ({ isOpen, onClose, contacto }) => {
               <input type="text" value={contacto.nombre_contacto || ''} disabled className="disabled-input" />
             </div>
 
-            <div className="figma-form-group">
-              <label>Correo electrónico 1</label>
-              <input type="email" value={contacto.correo_contacto1 || ''} disabled className="disabled-input" />
-            </div>
-
-            <div className="figma-form-group">
-              <label>Correo electrónico 2</label>
-              <input type="email" value={contacto.correo_contacto2 || 'No registrado'} disabled className="disabled-input" />
-            </div>
-
             <div className="figma-form-row">
               <div className="figma-form-group flex-1">
-                <label>Teléfono</label>
-                <input type="text" value={contacto.telefono_contacto || 'No registrado'} disabled className="disabled-input" />
+                <label>Correo electrónico 1</label>
+                <input type="email" value={contacto.correo_contacto1 || ''} disabled className="disabled-input" />
               </div>
+
               <div className="figma-form-group flex-1">
-                <label>Tipo de contacto</label>
-                <input type="text" value={contacto.es_guardian ? 'Acceso al Sistema' : 'Solo Notificaciones'} disabled className="disabled-input" />
+                <label>Correo electrónico 2</label>
+                <input type="email" value={contacto.correo_contacto2 || 'No registrado'} disabled className="disabled-input" />
               </div>
+            </div>
+
+            <div className="figma-form-group">
+              <label>Teléfono</label>
+              <input type="text" value={contacto.telefono_contacto || 'No registrado'} disabled className="disabled-input" />
             </div>
 
             <div className="figma-form-group">

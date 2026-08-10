@@ -1,25 +1,24 @@
 const pool = require('../config/db');
 
 /**
- * Busca un usuario por correo electrónico.
- * Retorna el registro completo necesario para login y validaciones.
  * @param {string} correo
  * @returns {Object|undefined} Registro del usuario o undefined si no existe.
  */
 async function buscarPorCorreo(correo) {
   const [rows] = await pool.query(
-    `SELECT id, rol_id, estado_id, nombre_completo, correo, contrasena,
-            fecha_nacimiento, intentos_fallidos, bloqueado_hasta, creado_en
-     FROM usuarios
-     WHERE correo = ?`,
+    `SELECT u.id, u.rol_id, u.estado_id, u.nombre_completo, u.correo, u.contrasena,
+            u.fecha_nacimiento, u.intentos_fallidos, u.bloqueado_hasta, u.creado_en,
+            u.contrasena_temporal,
+            r.nombre AS rol_nombre
+     FROM usuarios u
+     JOIN roles r ON r.id = u.rol_id
+     WHERE u.correo = ?`,
     [correo]
   );
   return rows[0];
 }
 
 /**
- * Busca un usuario por su ID.
- * Usado para cargar perfil
  * @param {number} id
  * @returns {Object|undefined}
  */
@@ -35,7 +34,6 @@ async function buscarPorId(id) {
 }
 
 /**
- * Crea un nuevo usuario en la base de datos.
  * @param {Object} datos
  * @returns {number}
  */
@@ -107,6 +105,30 @@ async function actualizarContrasena(userId, contrasenaHash) {
   );
 }
 
+/**
+ * Marca la contraseña como permanente (ya no es temporal)
+ * Se llama después de que el titular establece su propia contraseña
+ */
+async function marcarContrasenaPermanente(userId) {
+  await pool.query(
+    'UPDATE usuarios SET contrasena_temporal = 0 WHERE id = ?',
+    [userId]
+  );
+}
+
+/**
+ * Restablece el acceso de un usuario forzadamente (usado por Admin)
+ * Actualiza el correo, establece nueva contraseña y activa contrasena_temporal = 1
+ */
+async function restablecerAccesoForzado(userId, nuevoCorreo, contrasenaHash) {
+  await pool.query(
+    `UPDATE usuarios 
+     SET correo = ?, contrasena = ?, contrasena_temporal = 1, intentos_fallidos = 0, bloqueado_hasta = NULL 
+     WHERE id = ?`,
+    [nuevoCorreo, contrasenaHash, userId]
+  );
+}
+
 module.exports = {
   buscarPorCorreo,
   buscarPorId,
@@ -116,4 +138,6 @@ module.exports = {
   bloquearCuenta,
   resetearIntentos,
   actualizarContrasena,
+  marcarContrasenaPermanente,
+  restablecerAccesoForzado,
 };

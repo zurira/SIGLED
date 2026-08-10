@@ -1,9 +1,6 @@
 const pool = require('../config/db');
 const { encriptar, desencriptar } = require('../utils/cripto.util');
 
-/**
- * Crear registro de cuenta financiera (datos sensibles cifrados).
- */
 async function crearFinanza(documentoId, datos) {
   const {
     banco = '', numero_cuenta = '', clabe = '',
@@ -46,9 +43,6 @@ async function crearFinanza(documentoId, datos) {
   return result.insertId;
 }
 
-/**
- * Obtener finanza con datos descifrados por documento_id.
- */
 async function obtenerFinanza(documentoId) {
   const [rows] = await pool.execute(
     `SELECT f.*, tc.nombre AS tipo_cuenta
@@ -73,9 +67,6 @@ async function obtenerFinanza(documentoId) {
   };
 }
 
-/**
- * Actualizar datos de cuenta financiera.
- */
 async function actualizarFinanza(finanzaId, datos) {
   const {
     correo_asociado = '', telefono_asociado = '',
@@ -109,11 +100,7 @@ async function actualizarFinanza(finanzaId, datos) {
   );
 }
 
-// ─── Beneficiarios ────────────────────────────────────────────────────────
 
-/**
- * Reemplazar todos los beneficiarios de una cuenta.
- */
 async function guardarBeneficiarios(finanzaId, beneficiarios) {
   await pool.execute(`DELETE FROM finanzas_beneficiarios WHERE finanza_id = ?`, [finanzaId]);
   for (const b of beneficiarios) {
@@ -135,12 +122,7 @@ async function listarBeneficiarios(finanzaId) {
   return rows;
 }
 
-// ─── Inversiones ──────────────────────────────────────────────────────────
 
-/**
- * Reemplazar todas las inversiones de una cuenta.
- * Soporta tipo_registro: 'CETES' | 'BURSATIL'
- */
 async function guardarInversiones(finanzaId, inversiones) {
   await pool.execute(`DELETE FROM finanzas_inversiones WHERE finanza_id = ?`, [finanzaId]);
   for (const inv of inversiones) {
@@ -183,9 +165,7 @@ async function listarInversiones(finanzaId) {
   }));
 }
 
-/**
- * Verificar si una CLABE ya existe (unicidad).
- */
+
 async function clabeExiste(clabe, excluirDocumentoId = null) {
   const cifrada = encriptar(clabe);
   // Nota: para búsqueda exacta necesitamos comparar texto cifrado.
@@ -199,7 +179,6 @@ async function clabeExiste(clabe, excluirDocumentoId = null) {
 }
 
 
-// ─── Archivos (Contratos / Otros documentos) ──────────────────────────────
 
 async function agregarArchivo(finanzaId, datos) {
   const { tipo_doc, titulo, ruta_almacenamiento, nombre_archivo } = datos;
@@ -231,18 +210,21 @@ async function reemplazarArchivo(archivoId, datos) {
   );
 }
 
-// ─── Listado con cuenta enmascarada ────────────────────────────────────────
-
 async function listarConMascara(usuarioId) {
   const [rows] = await pool.execute(
-    `SELECT d.id AS documento_id, d.estado_documento, d.publicado,
+    `SELECT d.id AS documento_id,
+            CONCAT(
+              COALESCE(NULLIF(TRIM(tc.nombre),''), 'Cuenta'),
+              CASE WHEN TRIM(f.banco) != '' THEN CONCAT(' ', TRIM(f.banco)) ELSE '' END
+            ) AS titulo,
+            d.estado_documento, d.publicado,
             f.id AS finanza_id, f.banco, f.tipo_cuenta_id,
             f.numero_cuenta_cifrado, f.clabe_cifrada,
-            tc.nombre AS tipo_cuenta
+            COALESCE(tc.nombre, 'Cuenta') AS tipo_cuenta
      FROM documentos d
      JOIN categorias c ON c.id = d.categoria_id AND c.nombre = 'FINANZAS'
      JOIN finanzas f ON f.documento_id = d.id
-     JOIN tipos_cuenta_financiera tc ON tc.id = f.tipo_cuenta_id
+     LEFT JOIN tipos_cuenta_financiera tc ON tc.id = f.tipo_cuenta_id
      WHERE d.usuario_id = ?
      ORDER BY d.creado_en DESC`,
     [usuarioId]

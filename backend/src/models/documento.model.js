@@ -116,10 +116,36 @@ async function listarArchivos(documentoId, conn = null) {
   return rows;
 }
 
+/**
+ * Cuenta el total de archivos que tiene un usuario en todas sus categorias.
+ * Se usa para aplicar el límite de almacenamiento por usuario (máx. 500 archivos).
+ */
+async function contarArchivosPorUsuario(usuarioId, conn = null) {
+  const c = conn || pool;
+  const [rows] = await c.execute(
+      `SELECT COUNT(a.id) AS total
+       FROM archivos a
+       JOIN documentos d ON d.id = a.documento_id
+       WHERE d.usuario_id = ?`,
+      [usuarioId]
+  );
+  return rows[0]?.total ?? 0;
+}
+
+async function eliminarArchivo(archivoId, documentoId, conn = null) {
+  const c = conn || pool;
+  const [result] = await c.execute(
+    `DELETE FROM archivos WHERE id = ? AND documento_id = ?`,
+    [archivoId, documentoId]
+  );
+  return result.affectedRows > 0;
+}
+
 module.exports = {
   listarPorCategoria,
   crearDocumento,
   guardarArchivo,
+  eliminarArchivo,
   actualizarPublicado,
   actualizarEstadoDocumento,
   eliminarDocumento,
@@ -127,4 +153,5 @@ module.exports = {
   verificarPropiedad,
   reemplazarDocumento,
   listarArchivos,
+  contarArchivosPorUsuario,
 };

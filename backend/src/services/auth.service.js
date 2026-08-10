@@ -116,8 +116,8 @@ async function login({ correo, contrasena }) {
 
   // Verificar si la cuenta está bloqueada temporalmente
   if (usuario.bloqueado_hasta && new Date(usuario.bloqueado_hasta) > new Date()) {
-    const tiempoRestante = Math.ceil((new Date(usuario.bloqueado_hasta) - new Date()) / 1000 / 60);
-    throw new AppError(`Cuenta bloqueada temporalmente por exceso de intentos. Intenta en ${tiempoRestante} minutos.`, 403);
+    // Mensaje genérico — no revelar si la cuenta existe ni el motivo exacto del bloqueo
+    throw new AppError('Credenciales incorrectas.', 401);
   }
 
   // Verificar estados especiales
@@ -137,7 +137,7 @@ async function login({ correo, contrasena }) {
     if (intentosActuales >= 3) {
       const bloqueadoHasta = new Date(Date.now() + 15 * 60 * 1000); // Bloqueo de 15 minutos
       await usuarioModel.bloquearCuenta(usuario.id, bloqueadoHasta);
-      throw new AppError('Credenciales incorrectas. Cuenta bloqueada temporalmente por 15 minutos.', 401);
+      throw new AppError('Credenciales incorrectas.', 401);
     }
 
     throw new AppError('Credenciales incorrectas.', 401);
@@ -210,21 +210,24 @@ async function verificar2FA({ correo, codigo }) {
   // Resetear intentos de bloqueo
   await usuarioModel.resetearIntentos(usuario.id);
 
-  // Generar JWT
+  // Generar JWT — incluir flag si la contraseña es temporal
   const token = jwtUtil.generarToken({
-    id: usuario.id,
+    id:     usuario.id,
     correo: usuario.correo,
-    rolId: usuario.rol_id,
+    rolId:  usuario.rol_id,
+    rol:    usuario.rol_nombre || null,
+    contrasena_temporal: !!usuario.contrasena_temporal,
   });
 
   return {
     mensaje: 'Inicio de sesión exitoso.',
     token,
+    contrasena_temporal: !!usuario.contrasena_temporal,
     usuario: {
-      id: usuario.id,
+      id:             usuario.id,
       nombreCompleto: usuario.nombre_completo,
-      correo: usuario.correo,
-      rolId: usuario.rol_id,
+      correo:         usuario.correo,
+      rolId:          usuario.rol_id,
     },
   };
 }
@@ -383,6 +386,15 @@ async function reenviarCodigo({ correo, tipo }) {
   };
 }
 
+// Cambiar contraseña (titular autenticado con contraseña temporal)
+async function cambiarContrasena(usuarioId, nuevaContrasena) {
+  const contrasenaHash = await bcrypt.hash(nuevaContrasena, 10);
+  await usuarioModel.actualizarContrasena(usuarioId, contrasenaHash);
+  // Marcar que ya no es temporal
+  await usuarioModel.marcarContrasenaPermanente(usuarioId);
+  return { mensaje: 'Contraseña actualizada.' };
+}
+
 module.exports = {
   registrar,
   verificarCuenta,
@@ -392,4 +404,5 @@ module.exports = {
   verificarCodigoRecuperacion,
   resetearContrasena,
   reenviarCodigo,
+  cambiarContrasena,
 };

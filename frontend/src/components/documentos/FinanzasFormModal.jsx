@@ -11,6 +11,7 @@ import {
 import {
   getFinanzas,
 } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import AlertBanner from '../common/AlertBanner';
 import '../../css/FinanzasFormModal.css';
 
@@ -25,8 +26,6 @@ const TIPOS_CUENTA = [
   { id: '1', label: 'Cuenta de Ahorro' },
   { id: '2', label: 'Cuenta de Nómina' },
   { id: '3', label: 'Cuenta de Cheques' },
-  { id: '4', label: 'Tarjeta de Crédito' },
-  { id: '5', label: 'Inversión' },
   { id: '6', label: 'Otra' },
 ];
 
@@ -105,10 +104,10 @@ const FinanzasFormModal = ({
       setBeneficiarios((cuentaInicial.beneficiarios || []).map(b => ({ ...b })));
       setInversiones((cuentaInicial.inversiones || []).map(i => ({ ...i })));
       setFilesState((cuentaInicial.archivos || []).map(a => ({
-        id:                 a.id,
-        nombre:             a.nombre_archivo,
-        tipo_doc:           a.tipo_doc,
-        ruta_almacenamiento: a.ruta_almacenamiento,
+        id:                 a.id || a.archivo_id || Math.random(),
+        nombre:             a.nombre_archivo || a.nombre || 'Documento adjunto',
+        tipo_doc:           a.tipo_doc || 'Documento',
+        ruta_almacenamiento: a.ruta_almacenamiento || a.archivo_path || '',
         fileObj:            null,
       })));
     } else {
@@ -217,8 +216,7 @@ const FinanzasFormModal = ({
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      const storageBase = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `${storageBase}${f.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: f.nombre, url: buildFileUrl(f.ruta_almacenamiento) });
     }
   };
 
@@ -283,6 +281,32 @@ const FinanzasFormModal = ({
       if (!filesState.some(f => f.tipo_doc === 'CONTRATO')) {
         setErrorMsg('Es obligatorio subir al menos un Contrato para publicar.');
         return;
+      }
+      // Validar campos obligatorios de cada inversión
+      for (let i = 0; i < inversiones.length; i++) {
+        const inv = inversiones[i];
+        if (!inv.usuario?.trim()) {
+          setErrorMsg(`Inversión ${i + 1}: el usuario/cuenta es obligatorio.`);
+          return;
+        }
+        if (!inv.correo_asociado?.trim()) {
+          setErrorMsg(`Inversión ${i + 1}: el correo asociado es obligatorio.`);
+          return;
+        }
+        if (!inv.telefono_asociado?.trim()) {
+          setErrorMsg(`Inversión ${i + 1}: el teléfono asociado es obligatorio.`);
+          return;
+        }
+        if (inv.tipo_registro === 'BURSATIL') {
+          if (!inv.tipo_inversion?.trim()) {
+            setErrorMsg(`Inversión ${i + 1}: el tipo de inversión es obligatorio.`);
+            return;
+          }
+          if (!inv.clave_inversion?.trim()) {
+            setErrorMsg(`Inversión ${i + 1}: la clave de inversión es obligatoria.`);
+            return;
+          }
+        }
       }
     }
 
@@ -640,39 +664,6 @@ const FinanzasFormModal = ({
               ))}
             </div>
 
-            {/* ─── ZONA DE ARCHIVOS (igual a Identidad) ─── */}
-            {filesState.length > 0 && <hr className="fin-upload-divider" />}
-
-            {/* Lista de archivos ya cargados */}
-            {filesState.length > 0 && (
-              <div className="fin-files-list">
-                {filesState.map(f => (
-                  <div key={f.id} className="fin-file-row">
-                    <span className="fin-file-icon">📄</span>
-                    <div className="fin-file-info">
-                      <span className="fin-file-name" title={f.nombre}>{f.nombre}</span>
-                      <span className="fin-file-tipo">{f.tipo_doc === 'CONTRATO' ? 'Contrato' : 'Otro'}</span>
-                    </div>
-                    <div className="fin-file-actions">
-                      <button type="button" className="fin-file-btn fin-file-btn--delete"
-                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
-                        <Trash2 size={14} />
-                      </button>
-                      <button type="button" className="fin-file-btn"
-                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
-                        <Eye size={14} />
-                      </button>
-                      <button type="button" className="fin-file-btn fin-file-btn--replace"
-                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
-                        <RefreshCw size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {filesState.length > 0 && <hr className="fin-upload-divider" />}
 
             {/* Selector de tipo + dropzone */}
             <div className="fin-form-group" style={{ marginTop: '4px' }}>
@@ -746,16 +737,26 @@ const FinanzasFormModal = ({
               <div className="fin-sidebar-section">
                 <p className="fin-right-title">ARCHIVOS CARGADOS</p>
                 <p className="fin-right-subtitle">{filesState.length} archivo{filesState.length !== 1 ? 's' : ''} en el registro</p>
-                {filesState.map((f, i) => (
-                  <div key={f.id} className="fin-sidebar-card" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px' }}>
-                    <span style={{ fontSize: '1.1rem' }}>📄</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <span className="fin-sidebar-card-title" style={{ display: 'block', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {f.nombre}
-                      </span>
-                      <span className="fin-sidebar-card-sub" style={{ display: 'block', fontSize: '0.75rem' }}>
-                        {f.tipo_doc === 'CONTRATO' ? 'Contrato' : 'Otro'}
-                      </span>
+                {filesState.map((f) => (
+                  <div key={f.id} className="fin-file-row">
+                    <span className="fin-file-icon">📄</span>
+                    <div className="fin-file-info">
+                      <span className="fin-file-name" title={f.nombre}>{f.nombre}</span>
+                      <span className="fin-file-tipo">{f.tipo_doc === 'CONTRATO' ? 'Contrato' : 'Otro'}</span>
+                    </div>
+                    <div className="fin-file-actions">
+                      <button type="button" className="fin-file-btn fin-file-btn--delete"
+                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
+                        <Trash2 size={14} />
+                      </button>
+                      <button type="button" className="fin-file-btn"
+                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
+                        <Eye size={14} />
+                      </button>
+                      <button type="button" className="fin-file-btn fin-file-btn--replace"
+                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
+                        <RefreshCw size={14} />
+                      </button>
                     </div>
                   </div>
                 ))}

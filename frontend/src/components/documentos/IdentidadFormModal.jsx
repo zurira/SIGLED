@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { X, CloudUpload, Folder, Trash2, Eye, RefreshCw, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
 import { getPerfil } from '../../services/perfil.service';
 import { requiereVencimiento } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import '../../css/IdentidadFormModal.css';
 
 const TIPOS_DOC = [
@@ -18,12 +19,14 @@ const TIPOS_DOC = [
   { id: 8, label: 'Otro', key: 'OTRO' }
 ];
 
-const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [], onPreviewCustom }) => {
+const IdentidadFormModal = ({ isOpen, onClose, onSave, expedienteInicial = null, onPreviewCustom }) => {
   const fileInputRef = useRef(null);
   const editFileInputRef = useRef(null);
   const replaceFileInputRef = useRef(null);
 
   const [documentType, setDocumentType] = useState('');
+  const [documentTitle, setDocumentTitle] = useState('');
+  const [expedienteTitulo, setExpedienteTitulo] = useState(''); // TITLE DEL EXPEDIENTE
   const [tempExpirationDate, setTempExpirationDate] = useState('');
   const [filesState, setFilesState] = useState([]);
   const [filesToDelete, setFilesToDelete] = useState([]);
@@ -35,41 +38,66 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
   const [madreNombre, setMadreNombre] = useState('No registrado');
   const [alertMessage, setAlertMessage] = useState(null);
 
-  const isEditMode = documentosIniciales.length > 0;
+  const isEditMode = !!expedienteInicial;
 
   useEffect(() => {
     if (isOpen) {
       if (isEditMode) {
-        const iniciales = documentosIniciales.map(doc => ({
+        setExpedienteTitulo(expedienteInicial.titulo || '');
+        // Si el expediente tiene los nombres, usarlos; si no, cargar del perfil
+        const tieneNombres = expedienteInicial.nombre_padre || expedienteInicial.nombre_madre;
+        if (tieneNombres) {
+          setPadreNombre(expedienteInicial.nombre_padre || 'No registrado');
+          setMadreNombre(expedienteInicial.nombre_madre || 'No registrado');
+        } else {
+          // Fallback: cargar del perfil del usuario
+          getPerfil().then(data => {
+            if (data?.perfil) {
+              const p = data.perfil;
+              const padre = p.nombre_padre || (p.nombre_padres ? p.nombre_padres.split(/ y\s+|,/i)[0]?.trim() : '') || '';
+              const madre = p.nombre_madre || (p.nombre_padres ? p.nombre_padres.split(/ y\s+|,/i)[1]?.trim() : '') || '';
+              setPadreNombre(padre || 'No registrado');
+              setMadreNombre(madre || 'No registrado');
+            }
+          }).catch(err => console.error(err));
+        }
+
+        const iniciales = (expedienteInicial.archivos || []).map(doc => ({
           id: doc.id,
-          nombre: doc.nombre_archivo || doc.titulo,
+          nombre: doc.nombre_archivo,
           tipo_documento_id: Number(doc.tipo_documento_id),
-          ruta_almacenamiento: doc.archivo_path || doc.ruta_almacenamiento,
+          ruta_almacenamiento: doc.ruta_almacenamiento,
           fecha_vencimiento: doc.fecha_vencimiento ? doc.fecha_vencimiento.substring(0, 10) : ''
         }));
         setFilesState(iniciales);
+
+        const curpDoc = (expedienteInicial.archivos || []).find(d => d.curp_texto);
+        setCurpTexto(curpDoc ? curpDoc.curp_texto : '');
       } else {
         setFilesState([]);
+        setExpedienteTitulo('');
+        setCurpTexto('');
+        // Fetch real names if adding new
+        getPerfil().then(data => {
+          if (data?.perfil) {
+            const p = data.perfil;
+            // Primero intentar los campos individuales (nuevo), luego el campo legacy
+            const padre = p.nombre_padre || (p.nombre_padres ? p.nombre_padres.split(/ y\s+|,/i)[0]?.trim() : '') || '';
+            const madre = p.nombre_madre || (p.nombre_padres ? p.nombre_padres.split(/ y\s+|,/i)[1]?.trim() : '') || '';
+            setPadreNombre(padre || 'No registrado');
+            setMadreNombre(madre || 'No registrado');
+          }
+        }).catch(err => console.error(err));
       }
       setFilesToDelete([]);
       setDeletedTypes([]);
       setDocumentType('');
+      setDocumentTitle('');
       setTempExpirationDate('');
       setUploadingType(null);
-
-      const curpDoc = documentosIniciales.find(d => d.curp_texto);
-      setCurpTexto(curpDoc ? curpDoc.curp_texto : '');
-
-      getPerfil().then(data => {
-        if (data?.perfil?.nombre_padres) {
-          const partes = data.perfil.nombre_padres.split(/ y\s+|,/i);
-          setPadreNombre(partes[0] ? partes[0].trim() : 'No registrado');
-          setMadreNombre(partes[1] ? partes[1].trim() : 'No registrado');
-        }
-      }).catch(err => console.error(err));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, expedienteInicial]);
 
   if (!isOpen) return null;
 
@@ -89,14 +117,14 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
     },
     {
       label: 'Identificación oficial',
-      completado: filesState.some(f => [3, 4, 5, 6, 7, 8, 9, 10, 11].includes(Number(f.tipo_documento_id)))
+      completado: filesState.some(f => [3, 4, 6, 7, 8, 9, 10, 11].includes(Number(f.tipo_documento_id)))
     }
   ];
 
-  const addFileToQueue = (file, tipoId, vencimiento = '') => {
+  const addFileToQueue = (file, tipoId, vencimiento = '', customTitle = '') => {
     const nuevo = {
       id: `queue-${Date.now()}-${Math.random()}`,
-      nombre: file.name,
+      nombre: customTitle.trim() !== '' ? customTitle.trim() : file.name,
       tipo_documento_id: Number(tipoId),
       fileObj: file,
       fecha_vencimiento: vencimiento
@@ -145,8 +173,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
     if (doc.fileObj) {
       onPreviewCustom({ nombre_archivo: doc.nombre, url: URL.createObjectURL(doc.fileObj) });
     } else {
-      const storageBase = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: doc.nombre, url: `${storageBase}${doc.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: doc.nombre, url: buildFileUrl(doc.ruta_almacenamiento) });
     }
   };
 
@@ -194,7 +221,6 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
         setAlertMessage({ type: 'error', text: 'Debes subir al menos un documento antes de guardar el borrador.' });
         return;
       }
-      // Validar fechas de vencimiento solo de los archivos ya cargados que las requieran
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       for (const doc of filesState) {
@@ -206,7 +232,14 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
           }
         }
       }
-      onSave(filesState, curpTexto, filesToDelete, estado);
+      // Mismo formato que published para que handleSaveExpediente funcione
+      const form = {
+        titulo: expedienteTitulo || 'Expediente de Identidad',
+        nombre_padre: padreNombre !== 'No registrado' ? padreNombre : '',
+        nombre_madre: madreNombre !== 'No registrado' ? madreNombre : '',
+        curpTexto
+      };
+      onSave({ form, filesState, curpTexto, filesToDelete, estado });
       return;
     }
 
@@ -216,7 +249,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
     const hasActa = filesState.some(f => Number(f.tipo_documento_id) === 1);
     const hasCurpFile = filesState.some(f => Number(f.tipo_documento_id) === 2);
     const hasIdOficial = filesState.some(f =>
-      [3, 4, 5, 6, 7, 8, 9, 10, 11].includes(Number(f.tipo_documento_id))
+      [3, 4, 6, 7, 8, 9, 10, 11].includes(Number(f.tipo_documento_id))
     );
 
     if (!hasActa) {
@@ -255,8 +288,14 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
         }
       }
     }
+    const form = {
+      titulo: expedienteTitulo || 'Expediente de Identidad',
+      nombre_padre: padreNombre !== 'No registrado' ? padreNombre : '',
+      nombre_madre: madreNombre !== 'No registrado' ? madreNombre : '',
+      curpTexto
+    };
 
-    onSave(filesState, curpTexto, filesToDelete, estado);
+    onSave({ form, filesState, filesToDelete, estado, curpTexto });
   };
 
   return (
@@ -270,6 +309,18 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
         <div className="modal-body">
           {/* PANEL IZQUIERDO */}
           <div className="modal-left-panel">
+            {/* Título del Expediente */}
+            <div className="form-group" style={{ marginBottom: '20px' }}>
+              <label className="form-label">Nombre del expediente*</label>
+              <input
+                type="text"
+                className="form-select"
+                placeholder="Ej. Expediente de mi hijo"
+                value={expedienteTitulo}
+                onChange={(e) => setExpedienteTitulo(e.target.value)}
+              />
+            </div>
+
             {isEditMode && filesState.length > 0 && (
               <div className="ident-edit-form-scroll">
                 {[...new Set(filesState.map(f => Number(f.tipo_documento_id)))].sort((a, b) => a - b).map(tipoId => {
@@ -332,6 +383,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
                                 <input
                                   type="date"
                                   className="ident-expiry-input"
+                                  min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
                                   value={doc.fecha_vencimiento || ''}
                                   onChange={(e) => handleUpdateFileDate(doc.id, e.target.value)}
                                 />
@@ -358,12 +410,15 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
                 onChange={(e) => {
                   setDocumentType(e.target.value);
                   setTempExpirationDate('');
+                  setDocumentTitle('');
                 }}
               >
                 <option value="">Selecciona una opción...</option>
                 {TIPOS_DOC.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
             </div>
+
+
 
             {/* Campo de CURP: solo si el tipo seleccionado es CURP (id=2) */}
             {documentType === '2' && (
@@ -391,6 +446,7 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
                 <input
                   type="date"
                   className="form-select"
+                  min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
                   value={tempExpirationDate}
                   onChange={(e) => setTempExpirationDate(e.target.value)}
                 />
@@ -452,9 +508,10 @@ const IdentidadFormModal = ({ isOpen, onClose, onSave, documentosIniciales = [],
                   accept=".pdf,.png,.jpg,.jpeg"
                   onChange={(e) => {
                     if (e.target.files[0]) {
-                      addFileToQueue(e.target.files[0], documentType, tempExpirationDate);
+                      addFileToQueue(e.target.files[0], documentType, tempExpirationDate, documentTitle);
                       setDocumentType('');
                       setTempExpirationDate('');
+                      setDocumentTitle('');
                       e.target.value = null;
                     }
                   }}

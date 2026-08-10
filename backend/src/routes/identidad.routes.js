@@ -8,8 +8,8 @@ const upload = require('../middlewares/upload.middleware');
 router.use(authenticateToken);
 
 router.get('/', identidadController.listar);
-router.post('/', upload.single('archivo'), identidadController.registrar);
-router.put('/:id', upload.single('archivo'), identidadController.actualizar);
+router.post('/', upload.array('archivos'), identidadController.registrar);
+router.put('/:id', upload.array('archivos'), identidadController.actualizar);
 router.delete('/:id', identidadController.eliminar);
 
 module.exports = router;

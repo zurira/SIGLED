@@ -1,7 +1,7 @@
 const previsionService = require('../services/prevision.service');
-const documentoModel = require('../models/documento.model');
 
 const handleError = (res, err) => {
+  console.error('[PREVISION ERROR]', err.status || 500, err.message || err);
   if (err.status) return res.status(err.status).json({ error: err.message });
   console.error(err);
   return res.status(500).json({ error: 'Error interno del servidor.' });
@@ -15,14 +15,14 @@ async function listar(req, res) {
 
 async function registrarSeguro(req, res) {
   try {
-    await previsionService.registrarSeguro(req.usuario.id, req.body, req.file);
+    await previsionService.registrarSeguro(req.usuario.id, req.body, req.files || []);
     return res.status(201).json({ mensaje: 'Póliza de seguro registrada correctamente.' });
   } catch (e) { return handleError(res, e); }
 }
 
 async function registrarAfore(req, res) {
   try {
-    await previsionService.registrarAfore(req.usuario.id, req.body, req.file);
+    await previsionService.registrarAfore(req.usuario.id, req.body, req.files || []);
     return res.status(201).json({ mensaje: 'Registro de AFORE guardado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }
@@ -42,19 +42,19 @@ async function eliminar(req, res) {
 
 async function actualizarSeguro(req, res) {
   try {
-    await previsionService.actualizarSeguro(req.params.documentoId, req.usuario.id, req.body, req.file);
+    await previsionService.actualizarSeguro(req.params.documentoId, req.usuario.id, req.body, req.files || []);
     return res.json({ mensaje: 'Póliza de seguro actualizada correctamente.' });
   } catch (e) { return handleError(res, e); }
 }
 
 async function actualizarAfore(req, res) {
   try {
-    await previsionService.actualizarAfore(req.params.documentoId, req.usuario.id, req.body, req.file);
+    await previsionService.actualizarAfore(req.params.documentoId, req.usuario.id, req.body, req.files || []);
     return res.json({ mensaje: 'AFORE actualizado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }
 
-// ─── Publicar / Despublicar (compartido entre todas las categorías) ──────────
+
 async function togglePublicado(req, res) {
   try {
     const { documentoId } = req.params;

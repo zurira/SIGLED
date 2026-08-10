@@ -1,29 +1,28 @@
 const { verificarToken } = require('../utils/jwt.util');
 const { AppError } = require('./errores.middleware');
+const { auditarAcceso } = require('./audit.middleware');
 
 const protegerRuta = (req, res, next) => {
   try {
-    //Extraer el header de autorización
+    // Extraer el header de autorización o token en query string
+    let token;
     const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new AppError('Acceso no autorizado. Debes iniciar sesión.', 401);
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.query.token) {
+      token = req.query.token;
     }
 
-    // Obtener el token (quitar "Bearer ")
-    const token = authHeader.split(' ')[1];
-
-    //Verificar y decodificar
+    if (!token) {
+      throw new AppError('Acceso no autorizado. Debes iniciar sesión.', 401);
+    }
     const decoded = verificarToken(token);
-
-    //Adjuntar datos del usuario al request para uso posterior
     req.usuario = {
       id: decoded.id,
       correo: decoded.correo,
       rol: decoded.rol,
     };
-
-    next();
+    auditarAcceso(req, res, next);
   } catch (error) {
     // Errores específicos de JWT
     if (error.name === 'TokenExpiredError') {

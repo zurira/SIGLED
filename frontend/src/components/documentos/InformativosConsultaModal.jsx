@@ -5,7 +5,8 @@
 // ============================================================
 import React, { useState } from 'react';
 import { X, Eye, EyeOff, Download } from 'lucide-react';
-import '../../css/InformativosConsultaModal.css'; // Reutilizar estilos unificados
+import { fetchFileBlob, downloadFile } from '../../utils/fileUtils';
+import '../../css/InformativosConsultaModal.css';
 
 const TIPOS_INFORMATIVO = [
   { id: '1', label: 'Cuenta de redes sociales' },
@@ -33,24 +34,19 @@ const InformativosConsultaModal = ({
 
   const archivos = informativoDetalle.archivos || [];
 
-  const handlePreviewFile = (e, f) => {
+  const handlePreviewFile = async (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    const base = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-    onPreviewCustom({
-      nombre_archivo: f.nombre_archivo,
-      url: `${base}${f.ruta_almacenamiento}`,
-    });
+    try {
+      const blobUrl = await fetchFileBlob(f.ruta_almacenamiento);
+      onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: blobUrl });
+    } catch (err) {
+      alert('No se pudo cargar la vista previa: ' + err.message);
+    }
   };
 
-  const handleDownloadFile = (archivo) => {
-    const base = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-    const url = `${base}${archivo.ruta_almacenamiento}`;
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = archivo.nombre_archivo || 'descarga';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownloadFile = (e, archivo) => {
+    e?.preventDefault(); e?.stopPropagation();
+    downloadFile(archivo.ruta_almacenamiento, archivo.nombre_archivo || 'descarga');
   };
 
   return (

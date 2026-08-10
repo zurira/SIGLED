@@ -1,10 +1,24 @@
 const documentoModel = require('../models/documento.model');
 const { buildArchivoData } = require('../helpers/utils');
 
+// Límite máximo de archivos que puede tener un usuario en total.
+const LIMITE_ARCHIVOS_POR_USUARIO = 500;
+
 class DocumentosService {
 
     async crearDocumentoBase(datos, file, conn = null) {
         const { usuario_id, categoria_id, titulo, descripcion, estado_documento, fecha_vencimiento } = datos;
+
+        // Verificar límite de archivos solo si viene un archivo nuevo
+        if (file) {
+            const totalArchivos = await documentoModel.contarArchivosPorUsuario(usuario_id);
+            if (totalArchivos >= LIMITE_ARCHIVOS_POR_USUARIO) {
+                throw {
+                    status: 422,
+                    message: `Has alcanzado el límite máximo de ${LIMITE_ARCHIVOS_POR_USUARIO} archivos almacenados. Elimina documentos anteriores antes de subir nuevos.`,
+                };
+            }
+        }
 
         const archivoData = file ? buildArchivoData(file) : null;
 

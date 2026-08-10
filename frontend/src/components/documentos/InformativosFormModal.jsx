@@ -4,6 +4,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { X, CloudUpload, Trash2, Eye, RefreshCw, AlertCircle, EyeOff } from 'lucide-react';
 import { getInformativos } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import '../../css/InformativosFormModal.css';
 
 const INITIAL_FORM = {
@@ -16,12 +17,13 @@ const INITIAL_FORM = {
 };
 
 const TIPOS_INFORMATIVO = [
-  { id: '1', label: 'Cuenta de redes sociales' },
+  { id: '1', label: 'Cuenta digital' },
   { id: '2', label: 'Correo electrónico' },
-  { id: '3', label: 'Servicio de streaming' },
-  { id: '4', label: 'Dominio / Servidor' },
-  { id: '5', label: 'Suscripción digital' },
-  { id: '6', label: 'Otro acceso digital' },
+  { id: '3', label: 'Red social' },
+  { id: '4', label: 'Suscripción' },
+  { id: '5', label: 'Almacenamiento en la nube' },
+  { id: '6', label: 'Banca en línea' },
+  { id: '7', label: 'Otro' },
 ];
 
 const DOC_TYPES_INFORMATIVOS = [
@@ -63,10 +65,10 @@ const InformativosFormModal = ({ isOpen, onClose, onSave, registroInicial = null
         descripcion: registroInicial.descripcion || '',
       });
       setFilesState((registroInicial.archivos || []).map(a => ({
-        id: a.id,
-        nombre: a.nombre_archivo,
-        tipo_doc: a.tipo_doc,
-        ruta_almacenamiento: a.ruta_almacenamiento,
+        id: a.id || a.archivo_id || Math.random(),
+        nombre: a.nombre_archivo || a.nombre || 'Documento adjunto',
+        tipo_doc: a.tipo_doc || 'Documento',
+        ruta_almacenamiento: a.ruta_almacenamiento || a.archivo_path || '',
         fileObj: null,
       })));
     } else {
@@ -116,8 +118,7 @@ const InformativosFormModal = ({ isOpen, onClose, onSave, registroInicial = null
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      const base = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `${base}${f.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: f.nombre, url: buildFileUrl(f.ruta_almacenamiento) });
     }
   };
 
@@ -217,40 +218,6 @@ const InformativosFormModal = ({ isOpen, onClose, onSave, registroInicial = null
             </div>
 
             {/* Archivo adjunto opcional */}
-            {filesState.length > 0 && <hr className="inf-upload-divider" />}
-
-            {/* Lista de archivos ya cargados */}
-            {filesState.length > 0 && (
-              <div className="inf-files-list">
-                {filesState.map(f => (
-                  <div key={f.id} className="inf-file-row">
-                    <span className="inf-file-icon">📄</span>
-                    <div className="inf-file-info">
-                      <span className="inf-file-name" title={f.nombre}>{f.nombre}</span>
-                      <span className="inf-file-tipo">
-                        {DOC_TYPES_INFORMATIVOS.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
-                      </span>
-                    </div>
-                    <div className="inf-file-actions">
-                      <button type="button" className="inf-file-btn inf-file-btn--delete"
-                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
-                        <Trash2 size={14} />
-                      </button>
-                      <button type="button" className="inf-file-btn"
-                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
-                        <Eye size={14} />
-                      </button>
-                      <button type="button" className="inf-file-btn inf-file-btn--replace"
-                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
-                        <RefreshCw size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {filesState.length > 0 && <hr className="inf-upload-divider" />}
 
             {/* Selector de tipo + dropzone */}
             <p className="inf-label" style={{ marginBottom: '4px' }}>Archivo adjunto (opcional)</p>
@@ -315,6 +282,39 @@ const InformativosFormModal = ({ isOpen, onClose, onSave, registroInicial = null
                     <span className={`inf-sidebar-badge ${r.publicado ? 'publicado' : 'borrador'}`}>
                       {r.publicado ? 'Publicado' : 'Borrador'}
                     </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Archivos cargados */}
+            {filesState.length > 0 && (
+              <div className="inf-sidebar-section">
+                <p className="inf-right-title">ARCHIVOS CARGADOS</p>
+                <p className="inf-right-subtitle">{filesState.length} archivo{filesState.length !== 1 ? 's' : ''} en el registro</p>
+                {filesState.map((f) => (
+                  <div key={f.id} className="inf-file-row">
+                    <span className="inf-file-icon">📄</span>
+                    <div className="inf-file-info">
+                      <span className="inf-file-name" title={f.nombre}>{f.nombre}</span>
+                      <span className="inf-file-tipo">
+                        {DOC_TYPES_INFORMATIVOS.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
+                      </span>
+                    </div>
+                    <div className="inf-file-actions">
+                      <button type="button" className="inf-file-btn inf-file-btn--delete"
+                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
+                        <Trash2 size={14} />
+                      </button>
+                      <button type="button" className="inf-file-btn"
+                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
+                        <Eye size={14} />
+                      </button>
+                      <button type="button" className="inf-file-btn inf-file-btn--replace"
+                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
+                        <RefreshCw size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

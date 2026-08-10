@@ -17,9 +17,9 @@ async function listar(req, res) {
 
 async function registrar(req, res) {
   try {
-    const documentoId = await identidadService.registrar(req.usuario.id, req.body, req.file);
+    const documentoId = await identidadService.registrar(req.usuario.id, req.body, req.files);
     return res.status(201).json({
-      mensaje: 'Documento de identidad registrado con éxito.',
+      mensaje: 'Expediente de identidad registrado con éxito.',
       documento_id: documentoId
     });
   } catch (e) {
@@ -30,7 +30,7 @@ async function registrar(req, res) {
 async function actualizar(req, res) {
   try {
     const id = req.params.documentoId || req.params.id; // compatibilidad con ambas rutas
-    const resultado = await identidadService.actualizar(id, req.usuario.id, req.body, req.file);
+    const resultado = await identidadService.actualizar(id, req.usuario.id, req.body, req.files);
     return res.json(resultado);
   } catch (e) {
     return handleError(res, e);

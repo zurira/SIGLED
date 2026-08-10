@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { X, Copy, Eye } from 'lucide-react';
-import { getPerfil } from '../../services/perfil.service';
+import React from 'react';
+import { X, Copy, Eye, Download } from 'lucide-react';
+import { buildFileUrl, fetchFileBlob, downloadFile } from '../../utils/fileUtils';
 import '../../css/IdentidadConsultaModal.css';
 
 /* ─── Tipos de documento (espejo de FormModal) ─── */
@@ -22,14 +22,22 @@ const getTipoLabel = (id) => TIPOS_DOC.find(t => t.id === Number(id))?.label || 
 
 /* ─── Tarjeta de archivo individual ─── */
 const FileCard = ({ doc, onPreviewCustom }) => {
-  const handlePreview = () => {
-    const path = doc.archivo_path || doc.ruta_almacenamiento;
-    if (path) {
+  const path = doc.archivo_path || doc.ruta_almacenamiento;
+
+  const handlePreview = async () => {
+    try {
+      const blobUrl = await fetchFileBlob(path);
       onPreviewCustom({
         nombre_archivo: doc.nombre_archivo || doc.titulo,
-        url: `http://localhost:4000${path}`,
+        url: blobUrl,
       });
+    } catch (err) {
+      alert('No se pudo cargar la vista previa: ' + err.message);
     }
+  };
+
+  const handleDownload = () => {
+    downloadFile(path, doc.nombre_archivo || doc.titulo || 'descarga');
   };
 
   return (
@@ -39,31 +47,24 @@ const FileCard = ({ doc, onPreviewCustom }) => {
         <p className="consulta-file-name">{doc.nombre_archivo || doc.titulo}</p>
         <span className="consulta-file-meta">Cargado correctamente</span>
       </div>
-      <button type="button" className="btn-consulta-ver" onClick={handlePreview}>
-        <Eye size={16} />
-      </button>
+      <div style={{ display: 'flex', gap: '6px' }}>
+        <button type="button" className="btn-consulta-ver" onClick={handlePreview} title="Vista previa">
+          <Eye size={16} />
+        </button>
+        <button type="button" className="btn-consulta-ver" onClick={handleDownload} title="Descargar">
+          <Download size={16} />
+        </button>
+      </div>
     </div>
   );
 };
 
 /* ─── Componente principal ─── */
-const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], onPreviewCustom }) => {
-  const [padreNombre, setPadreNombre] = useState('No registrado');
-  const [madreNombre, setMadreNombre] = useState('No registrado');
-
-  useEffect(() => {
-    if (isOpen) {
-      getPerfil().then(data => {
-        if (data?.perfil?.nombre_padres) {
-          const partes = data.perfil.nombre_padres.split(/ y\s+|,/i);
-          setPadreNombre(partes[0]?.trim() || 'No registrado');
-          setMadreNombre(partes[1]?.trim() || 'No registrado');
-        }
-      }).catch(err => console.error(err));
-    }
-  }, [isOpen]);
-
+const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], expedienteTitulo, nombrePadre, nombreMadre, onPreviewCustom }) => {
   if (!isOpen) return null;
+
+  const padreNombre = nombrePadre || 'No registrado';
+  const madreNombre = nombreMadre || 'No registrado';
 
   /* ─── Agrupación de documentos por tipo ─── */
   const curpTexto = documentos.find(d => d.curp_texto)?.curp_texto || '';
@@ -85,7 +86,7 @@ const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], onPreviewCus
 
         {/* ── ENCABEZADO ── */}
         <div className="consulta-modal-header">
-          <h2 className="consulta-modal-title">Archivero de identidad</h2>
+          <h2 className="consulta-modal-title">{expedienteTitulo || 'Archivero de identidad'}</h2>
           <button className="consulta-modal-close-btn" onClick={onClose}>
             <X size={20} />
           </button>

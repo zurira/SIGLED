@@ -4,6 +4,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { X, CloudUpload, Trash2, Eye, RefreshCw, AlertCircle, EyeOff } from 'lucide-react';
 import { getFiscales } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import '../../css/FiscalFormModal.css';
 
 const INITIAL_FORM = {
@@ -74,10 +75,10 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
         representante_legal:   registroInicial.representante_legal || '',
       });
       setFilesState((registroInicial.archivos || []).map(a => ({
-        id: a.id,
-        nombre: a.nombre_archivo,
-        tipo_doc: a.tipo_doc,
-        ruta_almacenamiento: a.ruta_almacenamiento,
+        id: a.id || a.archivo_id || Math.random(),
+        nombre: a.nombre_archivo || a.nombre || 'Documento adjunto',
+        tipo_doc: a.tipo_doc || 'Documento',
+        ruta_almacenamiento: a.ruta_almacenamiento || a.archivo_path || '',
         fileObj: null,
       })));
     } else {
@@ -100,13 +101,17 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
   const docTypeOptions = form.tipo_persona === 'MORAL' ? DOC_TYPES_MORAL : DOC_TYPES_FISICA;
 
   // ── Checklist ─────────────────────────────────────────────────────────────
+  const hasCer = filesState.some(f => f.tipo_doc === 'CERTIFICADO');
+  const hasKey = filesState.some(f => f.tipo_doc === 'LLAVE_PRIVADA');
+
   const requisitos = [
     { label: 'RFC',                        done: !!form.rfc },
     { label: 'Contraseña CIEC',            done: !!form.contrasena_ciec },
     { label: 'Dirección fiscal',           done: !!form.direccion_fiscal },
+    { label: 'Certificado (.cer) *',       done: hasCer },
+    { label: 'Llave privada (.key) *',     done: hasKey },
     { label: 'Llave e.firma',              done: !!form.efirma_llave },
     { label: 'Vigencia e.firma',           done: !!form.efirma_expira },
-    { label: 'Archivo adjunto',            done: filesState.length > 0 },
   ];
 
   // ── Archivos ───────────────────────────────────────────────────────────────
@@ -134,8 +139,7 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      const storageBase = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `${storageBase}${f.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: f.nombre, url: buildFileUrl(f.ruta_almacenamiento) });
     }
   };
 
@@ -167,12 +171,18 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
   // ── Guardar ───────────────────────────────────────────────────────────────
   const handleSave = (estado) => {
     setErrorMsg('');
-    if (!form.rfc)              { setErrorMsg('El RFC es obligatorio.'); return; }
-    if (!form.contrasena_ciec)  { setErrorMsg('La contraseña CIEC es obligatoria.'); return; }
-    if (!form.direccion_fiscal) { setErrorMsg('La dirección fiscal es obligatoria.'); return; }
-    if (!form.efirma_llave)     { setErrorMsg('La llave de e.firma es obligatoria.'); return; }
-    if (!form.efirma_expira)    { setErrorMsg('La fecha de vigencia de e.firma es obligatoria.'); return; }
-    if (estado === 'published' && filesState.length === 0) { setErrorMsg('Adjunta al menos un archivo para publicar.'); return; }
+    if (!form.rfc) { setErrorMsg('El RFC es obligatorio.'); return; }
+
+    // En publicado exigir todos los campos obligatorios
+    if (estado === 'published') {
+      if (!form.contrasena_ciec)  { setErrorMsg('La contraseña CIEC es obligatoria para publicar.'); return; }
+      if (!form.direccion_fiscal) { setErrorMsg('La dirección fiscal es obligatoria para publicar.'); return; }
+      const hasCer = filesState.some(f => f.tipo_doc === 'CERTIFICADO');
+      const hasKey = filesState.some(f => f.tipo_doc === 'LLAVE_PRIVADA');
+      if (!hasCer) { setErrorMsg('Debes subir el archivo .cer (Certificado) para publicar.'); return; }
+      if (!hasKey) { setErrorMsg('Debes subir el archivo .key (Llave privada) para publicar.'); return; }
+    }
+
     onSave({ form, filesState, filesToDelete, estado });
   };
 
@@ -295,41 +305,6 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
               </div>
             </div>
 
-            {/* Archivo adjunto */}
-            {filesState.length > 0 && <hr className="fis-upload-divider" />}
-
-            {/* Lista de archivos ya cargados */}
-            {filesState.length > 0 && (
-              <div className="fis-files-list">
-                {filesState.map(f => (
-                  <div key={f.id} className="fis-file-row">
-                    <span className="fis-file-icon">📄</span>
-                    <div className="fis-file-info">
-                      <span className="fis-file-name" title={f.nombre}>{f.nombre}</span>
-                      <span className="fis-file-tipo">
-                        {docTypeOptions.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
-                      </span>
-                    </div>
-                    <div className="fis-file-actions">
-                      <button type="button" className="fis-file-btn fis-file-btn--delete"
-                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
-                        <Trash2 size={14} />
-                      </button>
-                      <button type="button" className="fis-file-btn"
-                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
-                        <Eye size={14} />
-                      </button>
-                      <button type="button" className="fis-file-btn fis-file-btn--replace"
-                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
-                        <RefreshCw size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {filesState.length > 0 && <hr className="fis-upload-divider" />}
 
             {/* Selector de tipo + dropzone */}
             <div className="fis-form-group" style={{ marginTop: '4px' }}>
@@ -352,9 +327,17 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
                 onClick={() => fileInputRef.current.click()}>
                 <CloudUpload size={28} className="fis-dropzone-icon" />
                 <p className="fis-dropzone-text-main">Haz clic para cargar</p>
-                <p className="fis-dropzone-text-sub">PDF, JPG o PNG (máx. 10 MB)</p>
+                <p className="fis-dropzone-text-sub">
+                  {documentType === 'LLAVE_PRIVADA' ? 'Solo .key (máx. 10 MB)' :
+                   documentType === 'CERTIFICADO'   ? 'Solo .cer (máx. 10 MB)' :
+                   'PDF, JPG o PNG (máx. 10 MB)'}
+                </p>
                 <input type="file" ref={fileInputRef} style={{ display: 'none' }}
-                  accept=".pdf,.jpg,.jpeg,.png"
+                  accept={
+                    documentType === 'LLAVE_PRIVADA' ? '.key' :
+                    documentType === 'CERTIFICADO'   ? '.cer' :
+                    '.pdf,.jpg,.jpeg,.png'
+                  }
                   onChange={e => {
                     if (e.target.files[0]) { addFileToQueue(e.target.files[0]); }
                     e.target.value = null;
@@ -364,7 +347,7 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
 
             {/* Input oculto para reemplazar */}
             <input type="file" ref={replaceInputRef} style={{ display: 'none' }}
-              accept=".pdf,.jpg,.jpeg,.png"
+              accept=".pdf,.jpg,.jpeg,.png,.key,.cer"
               onChange={e => { if (e.target.files[0]) { executeReplace(e.target.files[0]); } e.target.value = null; }} />
           </div>
 
@@ -395,6 +378,39 @@ const FiscalFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPr
                     <span className={`fis-sidebar-badge ${r.publicado ? 'publicado' : 'borrador'}`}>
                       {r.publicado ? 'Publicado' : 'Borrador'}
                     </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Archivos cargados */}
+            {filesState.length > 0 && (
+              <div className="fis-sidebar-section">
+                <p className="fis-right-title">ARCHIVOS CARGADOS</p>
+                <p className="fis-right-subtitle">{filesState.length} archivo{filesState.length !== 1 ? 's' : ''} en el registro</p>
+                {filesState.map((f) => (
+                  <div key={f.id} className="fis-file-row">
+                    <span className="fis-file-icon">📄</span>
+                    <div className="fis-file-info">
+                      <span className="fis-file-name" title={f.nombre}>{f.nombre}</span>
+                      <span className="fis-file-tipo">
+                        {docTypeOptions.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
+                      </span>
+                    </div>
+                    <div className="fis-file-actions">
+                      <button type="button" className="fis-file-btn fis-file-btn--delete"
+                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
+                        <Trash2 size={14} />
+                      </button>
+                      <button type="button" className="fis-file-btn"
+                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
+                        <Eye size={14} />
+                      </button>
+                      <button type="button" className="fis-file-btn fis-file-btn--replace"
+                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
+                        <RefreshCw size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

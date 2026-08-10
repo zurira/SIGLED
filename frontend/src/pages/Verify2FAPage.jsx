@@ -56,9 +56,19 @@ const Verify2FAPage = () => {
     try {
       const datos = await authService.verificar2FA({ correo, codigo });
       if (datos.exito) {
-        showToast('success', 'Sesión iniciada con éxito. ¡Bienvenido!');
         loginUser(datos.usuario, datos.token);
-        navigate('/dashboard');
+        // Contraseña temporal → forzar cambio antes de entrar
+        if (datos.contrasena_temporal) {
+          showToast('info', 'Debes cambiar tu contraseña antes de continuar.');
+          navigate('/cambiar-contrasena', { state: { forzado: true } });
+        } else if (datos.usuario?.rolId === 3) {
+          // rolId 3 = ADMIN_EMPRESA → redirigir al panel admin
+          showToast('success', 'Sesión iniciada. Panel de administración.');
+          navigate('/admin');
+        } else {
+          showToast('success', 'Sesión iniciada con éxito. ¡Bienvenido!');
+          navigate('/dashboard');
+        }
       }
     } catch (error) {
       showToast('error', error.response?.data?.mensaje || 'Error en la verificación 2FA.');

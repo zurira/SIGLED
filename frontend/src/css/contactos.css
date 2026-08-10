@@ -384,3 +384,39 @@
   border-color: #0052cc;
   color: #0052cc;
 }
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .documentos-main-content {
+    padding: 16px;
+  }
+  
+  .doc-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  
+  .doc-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .gestionar-acceso-btn {
+    width: 100%;
+    text-align: center;
+  }
+  
+  .table-responsive-wrapper {
+    overflow-x: auto;
+  }
+}

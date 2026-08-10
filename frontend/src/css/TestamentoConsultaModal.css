@@ -295,3 +295,76 @@
   border-top: 1px solid #f1f5f9;
   margin: 0;
 }
+
+
+/* ── Tabla de herederos ── */
+.tes-c-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.tes-c-tabla thead {
+  background: #f8fafc;
+}
+
+.tes-c-tabla th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tes-c-tabla td {
+  padding: 10px 12px;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.tes-c-tabla tr:last-child td { border-bottom: none; }
+.tes-c-tabla tr:hover td      { background: #fafbfc; }
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .tes-c-container {
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  .tes-c-header {
+    padding: 16px;
+  }
+
+  .tes-c-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .tes-c-left {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+    border-right: none;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .tes-c-right {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .tes-c-footer {
+    padding: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

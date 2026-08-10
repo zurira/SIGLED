@@ -7,18 +7,28 @@ async function listar(usuarioId) {
   return { fiscales };
 }
 
-async function registrar(usuarioId, body, file) {
+async function registrar(usuarioId, body, files) {
   const rfcDuplicado = await fiscalModel.rfcExiste(body.rfc, usuarioId);
   if (rfcDuplicado) {
     throw { status: 409, message: 'Este RFC ya está registrado en tu cuenta.' };
   }
   const categoriaId = await documentoModel.obtenerCategoriaId('FISCAL');
-  const archivoData = buildArchivoData(file);
   const documentoId = await documentoModel.crearDocumento(
-    usuarioId, categoriaId, `Perfil Fiscal RFC ${body.rfc}`, null, archivoData
+    usuarioId, categoriaId, `Perfil Fiscal RFC ${body.rfc}`, null, null
   );
   if (body.publicado !== undefined) {
     await documentoModel.actualizarPublicado(documentoId, usuarioId, parseBoolean(body.publicado));
+  }
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    if (body.estado_documento === 'publicado') {
+      await documentoModel.actualizarPublicado(documentoId, usuarioId, true);
+    }
+  }
+  // Guardar todos los archivos enviados
+  for (const file of (files || [])) {
+    const archivoData = buildArchivoData(file);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
   await fiscalModel.crearFiscal(documentoId, body);
   return documentoId;
@@ -33,13 +43,29 @@ async function obtener(documentoId, usuarioId) {
   return { ...fiscal, archivos };
 }
 
-async function actualizar(documentoId, usuarioId, body, file) {
+async function actualizar(documentoId, usuarioId, body, files) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
   const fiscal = await fiscalModel.obtenerFiscal(documentoId);
+
+  // Eliminar archivos marcados para borrar
+  if (body.archivos_eliminar) {
+    let ids = [];
+    try { ids = JSON.parse(body.archivos_eliminar); } catch (e) {}
+    for (const archivoId of ids) {
+      await documentoModel.eliminarArchivo(archivoId, documentoId);
+    }
+  }
+
   await fiscalModel.actualizarFiscal(fiscal.id, body);
-  if (file) {
-    await documentoModel.guardarArchivo(documentoId, buildArchivoData(file));
+
+  // Guardar todos los nuevos archivos enviados
+  for (const file of (files || [])) {
+    const archivoData = buildArchivoData(file);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
+  }
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
   }
 }
 

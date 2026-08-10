@@ -295,3 +295,44 @@
   border-top: 1px solid #f1f5f9;
   margin: 0;
 }
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .bie-c-container {
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  .bie-c-header {
+    padding: 16px;
+  }
+
+  .bie-c-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .bie-c-left {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+    border-right: none;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .bie-c-right {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .bie-c-footer {
+    padding: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

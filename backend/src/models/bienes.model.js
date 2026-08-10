@@ -1,6 +1,5 @@
 const pool = require('../config/db');
 
-// ─── Bienes Inmuebles ────────────────────────────────────────────────────
 
 async function crearInmueble(documentoId, datos) {
   const {
@@ -87,7 +86,6 @@ async function listarInmuebles(usuarioId) {
   }));
 }
 
-// ─── Bienes Muebles ───────────────────────────────────────────────────────
 
 async function crearMueble(documentoId, datos) {
   const { tipo_mueble, marca, modelo_anio, placas, numero_serie, funcion, obligaciones } = datos;

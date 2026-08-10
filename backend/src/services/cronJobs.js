@@ -1,6 +1,7 @@
-const cron         = require('node-cron');
-const notifService = require('./notificacion.service');
-const notifModel   = require('../models/notificacion.model');
+const cron              = require('node-cron');
+const notifService      = require('./notificacion.service');
+const notifModel        = require('../models/notificacion.model');
+const liberacionService = require('./liberacion.service');
 
 function iniciar() {
 
@@ -88,6 +89,17 @@ function iniciar() {
   }, { timezone: 'America/Mexico_City' });
 
   console.log('Cron jobs iniciados (vencimientos 08:00, resumen 1° mes 09:00, recordatorio 1° mes 10:00)');
+
+  // ── Liberación: cada hora — revisar ventanas de cancelación vencidas ──
+  cron.schedule('0 * * * *', async () => {
+    try {
+      await liberacionService.procesarVencimientosCancelacion();
+    } catch (err) {
+      console.error('[CRON-Liberacion] Error:', err.message);
+    }
+  }, { timezone: 'America/Mexico_City' });
+
+  console.log('Cron liberacion iniciado (cada hora)');
 }
 
 module.exports = { iniciar };

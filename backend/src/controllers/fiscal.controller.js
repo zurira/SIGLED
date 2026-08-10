@@ -14,7 +14,7 @@ async function listar(req, res) {
 
 async function registrar(req, res) {
   try {
-    const id = await fiscalService.registrar(req.usuario.id, req.body, req.file);
+    const id = await fiscalService.registrar(req.usuario.id, req.body, req.files || []);
     return res.status(201).json({ mensaje: 'Perfil fiscal registrado correctamente.', documento_id: id });
   } catch (e) { return handleError(res, e); }
 }
@@ -27,7 +27,7 @@ async function obtener(req, res) {
 
 async function actualizar(req, res) {
   try {
-    await fiscalService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.file);
+    await fiscalService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.files || []);
     return res.json({ mensaje: 'Perfil fiscal actualizado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }

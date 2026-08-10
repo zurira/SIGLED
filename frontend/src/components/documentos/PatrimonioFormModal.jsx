@@ -6,6 +6,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { X, CloudUpload, Trash2, Eye, RefreshCw, AlertCircle, EyeOff } from 'lucide-react';
 import { getBienes } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import '../../css/ModalesVault.css';
 
 const TIPOS_INMUEBLE = [
@@ -127,10 +128,10 @@ const PatrimonioFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPr
         setFormInm(INITIAL_INMUEBLE);
       }
       setFilesState((bienInicial.archivos || []).map(a => ({
-        id: a.id,
-        nombre: a.nombre_archivo,
-        tipo_doc: a.tipo_doc,
-        ruta_almacenamiento: a.ruta_almacenamiento,
+        id: a.id || a.archivo_id || Math.random(),
+        nombre: a.nombre_archivo || a.nombre || 'Documento adjunto',
+        tipo_doc: a.tipo_doc || 'Documento',
+        ruta_almacenamiento: a.ruta_almacenamiento || a.archivo_path || '',
         fileObj: null,
       })));
     } else {
@@ -200,8 +201,7 @@ const PatrimonioFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPr
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      const base = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `${base}${f.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: f.nombre, url: buildFileUrl(f.ruta_almacenamiento) });
     }
   };
 

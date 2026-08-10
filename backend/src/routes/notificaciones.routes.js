@@ -13,7 +13,7 @@ router.delete('/:id',             ctrl.eliminar);
 
 // Solo para desarrollo — GET /api/notificaciones/test-vencimientos
 if (process.env.NODE_ENV !== 'production') {
-  router.get('/test-vencimientos', async (req, res) => {
+  router.get('/test-vencimientos', protegerRuta, async (req, res) => {
     try {
       const notifModel   = require('../models/notificacion.model');
       const notifService = require('../services/notificacion.service');

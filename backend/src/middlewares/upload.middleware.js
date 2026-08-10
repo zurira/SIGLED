@@ -23,15 +23,14 @@ const storage = multer.diskStorage({
   }
 });
 
-// Filtro de tipos de archivos permitidos (PDF, JPG, JPEG, PNG)
+// Filtro de tipos de archivos permitidos (PDF, JPG, JPEG, PNG, KEY, CER)
 const fileFilter = (req, file, cb) => {
-  const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png'];
+  const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.key', '.cer'];
   const ext = path.extname(file.originalname).toLowerCase();
-  
   if (allowedExtensions.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new Error('Formato no permitido. Sube un archivo PDF, JPG o PNG'), false);
+    cb(new Error('Formato no permitido. Sube un archivo PDF, JPG, PNG, .key o .cer'), false);
   }
 };
 

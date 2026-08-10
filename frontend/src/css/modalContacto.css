@@ -58,7 +58,7 @@
 }
 
 .figma-modal-form, .figma-modal-body {
-  padding: 32px;
+  padding: 24px 32px;
 }
 
 /* Títulos de sección */
@@ -67,6 +67,7 @@
   font-weight: 600;
   color: #1e293b;
   margin-bottom: 20px;
+  margin-top: 0;
 }
 
 /* Formularios */
@@ -197,6 +198,20 @@
   padding-top: 24px;
 }
 
+/* Cuando el footer está dentro del form (FormContactoModal),
+   el padding lateral ya lo provee el form — solo necesitamos compensar
+   para que la línea de borde llegue a los bordes del modal */
+.figma-modal-form .figma-modal-footer {
+  margin-left: -32px;
+  margin-right: -32px;
+  margin-bottom: -24px;
+  padding: 20px 32px 24px;
+  background-color: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
 .figma-btn-cancel {
   background-color: #e2e8f0;
   color: #475569;
@@ -252,25 +267,29 @@
 
 /* Modal más ancho para el split layout */
 .figma-modal-card.wide-modal {
-  max-width: 850px;
+  max-width: 900px;
+  width: 95vw;
 }
 
 /* Distribución en dos columnas */
 .split-layout {
-  display: flex;
-  gap: 40px;
-  padding: 32px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+  padding: 0;
+  min-height: 420px;
 }
 
 .layout-col {
-  flex: 1;
   display: flex;
   flex-direction: column;
+  padding: 28px 24px;
+  min-width: 0;
 }
 
 .layout-col.border-left {
   border-left: 1px solid #f1f5f9;
-  padding-left: 40px;
+  padding-left: 24px;
 }
 
 /* Títulos de sección dentro de modales */
@@ -282,12 +301,13 @@
   margin-bottom: 24px;
 }
 
-/* Inputs bloqueados pero legibles (Gris Figma) */
 .disabled-input {
   background-color: #f1f5f9 !important;
   color: #475569 !important;
   border-color: #e2e8f0 !important;
   cursor: not-allowed;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .monospace-font {
@@ -520,4 +540,41 @@
   cursor: pointer;
   text-decoration: underline;
   font-size: inherit;
+}
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .figma-modal-card {
+    max-width: 100%;
+    border-radius: 12px;
+    margin: 16px;
+  }
+
+  .figma-modal-header {
+    padding: 16px 20px;
+  }
+
+  .figma-modal-body,
+  .figma-modal-form {
+    padding: 16px 20px;
+  }
+
+  .detalle-grid,
+  .form-grid-2col {
+    grid-template-columns: 1fr !important;
+  }
+
+  .detalle-acciones {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .detalle-btn-gestionar,
+  .detalle-btn-editar,
+  .detalle-btn-eliminar {
+    width: 100%;
+    justify-content: center;
+  }
 }

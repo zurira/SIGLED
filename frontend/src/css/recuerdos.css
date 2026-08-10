@@ -176,11 +176,17 @@
   border: none;
   cursor: pointer;
   font-size: 14px;
-  opacity: 0.6;
-  transition: opacity 0.2s;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
 }
-.card-action-btn:hover { opacity: 1; }
-.btn-delete-red:hover { filter: drop-shadow(0 0 2px red); }
+.card-action-btn:hover { color: #111827; background: #f3f4f6; }
+.card-action-btn--delete { color: #9ca3af; }
+.card-action-btn--delete:hover { color: #ef4444; background: #fef2f2; }
 
 /* Overlay de Modales de Figma */
 .figma-modal-overlay {
@@ -204,8 +210,8 @@
   overflow: hidden;
 }
 
-.modal-form-mode { max-width: 850px; } /* Dos columnas */
-.modal-view-mode { max-width: 550px; } /* Una sola columna limpia */
+.modal-form-mode { max-width: 850px; min-height: 500px; }
+.modal-view-mode { max-width: 850px; min-height: 500px; }
 
 .figma-modal-header {
   padding: 18px 24px;
@@ -222,7 +228,9 @@
 .figma-modal-layout {
   display: flex;
   flex-direction: row;
-  min-height: 380px;
+  flex: 1;
+  min-height: 400px;
+  overflow-y: auto;
 }
 
 .modal-main-column {
@@ -250,6 +258,16 @@
 .modal-help-column p { font-size: 12px; color: #4b5563; line-height: 1.6; margin-bottom: 24px; }
 .help-example { color: #2563eb !important; font-family: monospace; }
 
+/* Modo consulta — columna única, sin panel derecho */
+.modal-layout-single {
+  min-height: unset;
+}
+.modal-main-column--full {
+  flex: 1 1 100%;
+  max-width: 100%;
+  padding: 28px 32px;
+}
+
 /* Form Fields */
 .figma-form-group {
   display: flex;
@@ -276,7 +294,7 @@
 /* Vista Previa Read-Only Figma Elements */
 .view-text-bold { font-size: 16px; font-weight: 600; color: #111827; padding: 4px 0; }
 .view-text-box {
-  background-color: #f3f4f6;
+  background-color: #f8fafc;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 14px;
@@ -286,6 +304,64 @@
   min-height: 120px;
   white-space: pre-wrap;
 }
+
+/* Panel derecho en modo vista */
+.modal-view-panel {
+  flex: 1;
+  background-color: #f8fafc;
+  border-left: 1px solid #e5e7eb;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.view-panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  margin: 0 0 4px 0;
+}
+.view-panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.view-panel-badge.publicado { background-color: #dcfce7; color: #16a34a; }
+.view-panel-badge.borrador  { background-color: #f3f4f6; color: #6b7280; }
+.view-panel-date {
+  font-size: 14px;
+  color: #374151;
+  font-weight: 500;
+}
+.view-panel-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.view-panel-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  transition: background 0.15s, border-color 0.15s;
+}
+.view-panel-btn:hover { background: #f1f5f9; border-color: #d1d5db; }
+.view-panel-btn.danger { color: #ef4444; border-color: #fecaca; }
+.view-panel-btn.danger:hover { background: #fef2f2; }
 
 .view-link-card {
   display: flex;
@@ -297,7 +373,7 @@
   background: #ffffff;
 }
 .link-icon { font-size: 18px; color: #4b5563; }
-.link-url { font-size: 14px; color: #2563eb; font-weight: 500; }
+.link-url { font-size: 14px; color: #2563eb; font-weight: 500; word-break: break-all; }
 .link-meta { font-size: 11px; color: #9ca3af; margin-top: 2px; }
 
 /* Footers de Botones de Figma */
@@ -317,3 +393,44 @@
 .btn-figma-publish { background-color: #0052cc; color: #ffffff; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
 .btn-figma-publish:hover { background-color: #0747a6; }
 .btn-figma-close-view { margin-left: auto; background: white; border: 1px solid #d1d5db; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .figma-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .search-input-wrapper {
+    width: 100%;
+  }
+  
+  .figma-grid-view {
+    grid-template-columns: 1fr;
+  }
+  
+  .figma-modal {
+    width: 95%;
+    max-width: 100%;
+    margin: 16px;
+  }
+  
+  .figma-modal-footer {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .footer-save-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  
+  .btn-figma-close-view {
+    margin-left: 0;
+    width: 100%;
+    text-align: center;
+  }
+}

@@ -1,7 +1,3 @@
-// ============================================================
-// Servicio de Testamento — Bóveda SIGLED
-// ============================================================
-
 const documentoModel = require('../models/documento.model');
 const testamentoModel = require('../models/testamento.model');
 
@@ -20,7 +16,7 @@ async function listar(usuarioId) {
   return { testamentos };
 }
 
-async function registrar(usuarioId, body, file) {
+async function registrar(usuarioId, body, files) {
   const {
     tipo_testamento, notario_nombre, notaria_numero, lugar_firma, fecha_firma, instrumento_numero, notas
   } = body;
@@ -33,23 +29,34 @@ async function registrar(usuarioId, body, file) {
   const albaceas = JSON.parse(body.albaceas || '[]');
 
   const categoriaId = await documentoModel.obtenerCategoriaId('TESTAMENTO');
-  const archivoData = buildArchivoData(file);
 
-  // Crear documento general (titulo: "Testamento - Notario [Nombre]")
+  // Crear documento sin archivo inicial
   const titulo = `Testamento - Notario ${notario_nombre}`;
   const documentoId = await documentoModel.crearDocumento(
-    usuarioId, categoriaId, titulo, notas, archivoData
+    usuarioId, categoriaId, titulo, notas, null
   );
 
-  // Estado de publicación
+  // Estado de publicación / documento
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    // Si se publica, actualizar también el flag publicado
+    if (body.estado_documento === 'publicado') {
+      await documentoModel.actualizarPublicado(documentoId, usuarioId, true);
+    }
+  }
   if (body.publicado !== undefined) {
     await documentoModel.actualizarPublicado(documentoId, usuarioId, body.publicado === 'true');
+  }
+
+  // Guardar todos los archivos enviados
+  for (const file of (files || [])) {
+    const archivoData = buildArchivoData(file);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
 
   // Crear registro de testamento específico
   const testamentoId = await testamentoModel.crearTestamento(documentoId, body);
 
-  // Guardar herederos y albaceas
   if (herederos.length > 0) {
     await testamentoModel.guardarHerederos(testamentoId, herederos);
   }
@@ -74,7 +81,7 @@ async function obtener(documentoId, usuarioId) {
   return { testamento, herederos, albaceas, archivos };
 }
 
-async function actualizar(documentoId, usuarioId, body, file) {
+async function actualizar(documentoId, usuarioId, body, files) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
 
@@ -89,10 +96,19 @@ async function actualizar(documentoId, usuarioId, body, file) {
     await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
   }
 
-  // Subir nuevo archivo si llega uno
-  if (file) {
+  // Eliminar archivos marcados para borrar
+  if (body.archivos_eliminar) {
+    let ids = [];
+    try { ids = JSON.parse(body.archivos_eliminar); } catch (e) {}
+    for (const archivoId of ids) {
+      await documentoModel.eliminarArchivo(archivoId, documentoId);
+    }
+  }
+
+  // Guardar todos los nuevos archivos enviados
+  for (const file of (files || [])) {
     const archivoData = buildArchivoData(file);
-    await documentoModel.reemplazarDocumento(documentoId, usuarioId, archivoData);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
 
   // Actualizar herederos y albaceas si vienen

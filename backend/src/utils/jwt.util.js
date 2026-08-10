@@ -7,7 +7,9 @@ const jwt = require('jsonwebtoken');
  * @returns {string}
  */
 const generarToken = (payload, expiresIn) => {
-  const duracion = expiresIn || process.env.JWT_EXPIRES_IN || '4h';
+  // Ignoramos configuraciones externas inseguras y forzamos un máximo de 4 horas
+  // para cumplir con los requerimientos de la auditoría de seguridad (semana 3).
+  const duracion = '4h';
   return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: duracion });
 };
 

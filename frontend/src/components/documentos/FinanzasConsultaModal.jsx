@@ -2,16 +2,100 @@
 // FinanzasConsultaModal — Vista de consulta para cuenta bancaria
 // Mismo ancho 960px y estructura de panel único sin panel de checklist
 // ============================================================
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Eye, EyeOff, Download } from 'lucide-react';
+import { fetchFileBlob, downloadFile } from '../../utils/fileUtils';
 import '../../css/FinanzasConsultaModal.css';
+
+// Sub-componente extraído para cumplir Rules of Hooks (no usar useState dentro de .map())
+function InversionCard({ inv }) {
+  const [showInvPassword, setShowInvPassword] = useState(false);
+  return (
+    <div className="fin-c-inversion-card">
+      <span className="fin-c-inversion-type">{inv.tipo_registro}</span>
+      <div className="fin-c-grid">
+        <div className="fin-c-field">
+          <span className="fin-c-field-label">Usuario</span>
+          <span className="fin-c-field-value">{inv.usuario || 'N/A'}</span>
+        </div>
+        <div className="fin-c-field">
+          <span className="fin-c-field-label">Contraseña</span>
+          <div className="fin-c-pass-wrap">
+            <span className="fin-c-pass-text">
+              {inv.contrasena ? (showInvPassword ? inv.contrasena : '••••••••') : 'No registrada'}
+            </span>
+            {inv.contrasena && (
+              <button type="button" className="fin-c-eye-btn"
+                onClick={() => setShowInvPassword(p => !p)}>
+                {showInvPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="fin-c-field">
+          <span className="fin-c-field-label">Correo asociado</span>
+          <span className="fin-c-field-value">{inv.correo_asociado || 'N/A'}</span>
+        </div>
+        <div className="fin-c-field">
+          <span className="fin-c-field-label">Teléfono asociado</span>
+          <span className="fin-c-field-value">{inv.telefono_asociado || 'N/A'}</span>
+        </div>
+
+        {inv.tipo_registro === 'CETES' && (
+          <div className="fin-c-field">
+            <span className="fin-c-field-label">Tarjeta asociada</span>
+            <span className="fin-c-field-value">
+              {inv.tarjeta_asociada === 'DEBITO' ? 'Tarjeta de Débito' : 'Tarjeta de Crédito'}
+            </span>
+          </div>
+        )}
+
+        {inv.tipo_registro === 'BURSATIL' && (
+          <>
+            <div className="fin-c-field">
+              <span className="fin-c-field-label">Tipo de inversión</span>
+              <span className="fin-c-field-value">{inv.tipo_inversion || 'N/A'}</span>
+            </div>
+            <div className="fin-c-field">
+              <span className="fin-c-field-label">Clave de inversión</span>
+              <span className="fin-c-field-value">{inv.clave_inversion || 'N/A'}</span>
+            </div>
+            <div className="fin-c-field">
+              <span className="fin-c-field-label">Nombre portafolio</span>
+              <span className="fin-c-field-value">{inv.nombre_portafolio || 'N/A'}</span>
+            </div>
+            <div className="fin-c-field">
+              <span className="fin-c-field-label">Valor estimado</span>
+              <span className="fin-c-field-value">${inv.valor_estimado || '0.00'}</span>
+            </div>
+            <div className="fin-c-field">
+              <span className="fin-c-field-label">Tarjeta asociada</span>
+              <span className="fin-c-field-value">
+                {inv.tarjeta_asociada === 'DEBITO' ? 'Tarjeta de Débito' : 'Tarjeta de Crédito'}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+
+      {(inv.beneficiarios || []).length > 0 && (
+        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+          <p className="fin-c-field-label" style={{ marginBottom: '8px' }}>Beneficiarios:</p>
+          <div className="fin-c-list">
+            {(inv.beneficiarios || []).map((b, bi) => (
+              <div key={bi} className="fin-c-list-item">{b.nombre}</div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const TIPOS_CUENTA = [
   { id: '1', label: 'Cuenta de Ahorro' },
   { id: '2', label: 'Cuenta de Nómina' },
   { id: '3', label: 'Cuenta de Cheques' },
-  { id: '4', label: 'Tarjeta de Crédito' },
-  { id: '5', label: 'Inversión' },
   { id: '6', label: 'Otra' },
 ];
 
@@ -39,12 +123,19 @@ const FinanzasConsultaModal = ({
 
   const { finanza, beneficiarios = [], inversiones = [], archivos = [] } = cuentaDetalle;
 
-  const handlePreviewFile = (e, f) => {
+  const handlePreviewFile = async (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    onPreviewCustom({
-      nombre_archivo: f.nombre_archivo,
-      url: `http://localhost:4000${f.ruta_almacenamiento}`,
-    });
+    try {
+      const blobUrl = await fetchFileBlob(f.ruta_almacenamiento);
+      onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: blobUrl });
+    } catch (err) {
+      alert('No se pudo cargar la vista previa: ' + err.message);
+    }
+  };
+
+  const handleDownloadFile = (e, f) => {
+    e?.preventDefault(); e?.stopPropagation();
+    downloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
   };
 
   return (
@@ -194,94 +285,9 @@ const FinanzasConsultaModal = ({
               <div className="fin-c-section">
                 <p className="fin-c-section-title">INVERSIONES ASOCIADAS</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {inversiones.map((inv, i) => {
-                    const [showInvPassword, setShowInvPassword] = React.useState(false);
-                    return (
-                      <div key={i} className="fin-c-inversion-card">
-                        <span className="fin-c-inversion-type">{inv.tipo_registro}</span>
-                        <div className="fin-c-grid">
-                          <div className="fin-c-field">
-                            <span className="fin-c-field-label">Usuario</span>
-                            <span className="fin-c-field-value">{inv.usuario || 'N/A'}</span>
-                          </div>
-                          <div className="fin-c-field">
-                            <span className="fin-c-field-label">Contraseña</span>
-                            <div className="fin-c-pass-wrap">
-                              <span className="fin-c-pass-text">
-                                {inv.contrasena ? (showInvPassword ? inv.contrasena : '••••••••') : 'No registrada'}
-                              </span>
-                              {inv.contrasena && (
-                                <button type="button" className="fin-c-eye-btn"
-                                  onClick={() => setShowInvPassword(p => !p)}>
-                                  {showInvPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          <div className="fin-c-field">
-                            <span className="fin-c-field-label">Correo asociado</span>
-                            <span className="fin-c-field-value">{inv.correo_asociado || 'N/A'}</span>
-                          </div>
-                          <div className="fin-c-field">
-                            <span className="fin-c-field-label">Teléfono asociado</span>
-                            <span className="fin-c-field-value">{inv.telefono_asociado || 'N/A'}</span>
-                          </div>
-
-                          {inv.tipo_registro === 'CETES' && (
-                            <>
-                              <div className="fin-c-field">
-                                <span className="fin-c-field-label">Tarjeta asociada</span>
-                                <span className="fin-c-field-value">
-                                  {inv.tarjeta_asociada === 'DEBITO' ? 'Tarjeta de Débito' : 'Tarjeta de Crédito'}
-                                </span>
-                              </div>
-                            </>
-                          )}
-
-                          {inv.tipo_registro === 'BURSATIL' && (
-                            <>
-                              <div className="fin-c-field">
-                                <span className="fin-c-field-label">Tipo de inversión</span>
-                                <span className="fin-c-field-value">{inv.tipo_inversion || 'N/A'}</span>
-                              </div>
-                              <div className="fin-c-field">
-                                <span className="fin-c-field-label">Clave de inversión</span>
-                                <span className="fin-c-field-value">{inv.clave_inversion || 'N/A'}</span>
-                              </div>
-                              <div className="fin-c-field">
-                                <span className="fin-c-field-label">Nombre portafolio</span>
-                                <span className="fin-c-field-value">{inv.nombre_portafolio || 'N/A'}</span>
-                              </div>
-                              <div className="fin-c-field">
-                                <span className="fin-c-field-label">Valor estimado</span>
-                                <span className="fin-c-field-value">${inv.valor_estimado || '0.00'}</span>
-                              </div>
-                              <div className="fin-c-field">
-                                <span className="fin-c-field-label">Tarjeta asociada</span>
-                                <span className="fin-c-field-value">
-                                  {inv.tarjeta_asociada === 'DEBITO' ? 'Tarjeta de Débito' : 'Tarjeta de Crédito'}
-                                </span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Beneficiarios de CETES y BURSATIL */}
-                        {(inv.beneficiarios || []).length > 0 && (
-                          <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
-                            <p className="fin-c-field-label" style={{ marginBottom: '8px' }}>Beneficiarios:</p>
-                            <div className="fin-c-list">
-                              {(inv.beneficiarios || []).map((b, bi) => (
-                                <div key={bi} className="fin-c-list-item">
-                                  {b.nombre}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {inversiones.map((inv, i) => (
+                    <InversionCard key={i} inv={inv} />
+                  ))}
                 </div>
               </div>
               <hr className="fin-c-divider" />
@@ -309,10 +315,10 @@ const FinanzasConsultaModal = ({
                         title="Vista Previa" onClick={e => handlePreviewFile(e, f)}>
                         <Eye size={15} />
                       </button>
-                      <a href={`http://localhost:4000${f.ruta_almacenamiento}`} download={f.nombre_archivo}
-                        className="fin-c-btn-action" title="Descargar" onClick={e => e.stopPropagation()}>
-                        <span style={{ fontSize: '1.05rem', lineHeight: 1 }}>⬇</span>
-                      </a>
+                      <button type="button" onClick={e => handleDownloadFile(e, f)}
+                        className="fin-c-btn-action" title="Descargar">
+                        <Download size={15} />
+                      </button>
                     </div>
                   </div>
                 ))}

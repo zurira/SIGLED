@@ -18,7 +18,7 @@ import TestamentoConsultaModal from '../components/documentos/TestamentoConsulta
 import ServiciosModal from '../components/documentos/ServiciosModal';
 import VaultFormModal from '../components/documentos/VaultFormModal';
 import FilePreviewModal from '../components/documentos/FilePreviewModal';
-import { Search, Upload, Edit3, Eye, Trash2, ChevronLeft, ChevronRight, User, Plus, X, Receipt } from 'lucide-react';
+import { Search, Upload, Edit3, Eye, Trash2, ChevronLeft, ChevronRight, User, Plus, X, Receipt, Menu } from 'lucide-react';
 import NotificacionesBell from '../components/common/NotificacionesBell';
 import {
   getIdentidad, addIdentidad, updateIdentidad, deleteIdentidad,
@@ -28,7 +28,7 @@ import {
   getFiscales, addFiscal, getFiscalDetail, updateFiscal, deleteFiscal,
   getInformativos, addInformativo, getInformativoDetail, updateInformativo, deleteInformativo,
   getPrevision, addSeguro, addAfore, getPrevisionDetail, updateSeguro, updateAfore, deletePrevision,
-  getTestamentos, addTestamento, updateTestamento, deleteTestamento,
+  getTestamentos, getTestamentoDetail, addTestamento, updateTestamento, deleteTestamento,
   getServicios, addServicio, updateServicio, deleteServicio,
 } from '../services/documentos.service';
 
@@ -50,6 +50,8 @@ const categorias = [
 /* ── Helpers para etiquetas de tabla por categoría ── */
 const getNombreRegistro = (doc, tab) => {
   switch (tab) {
+    case 'Identidad':
+      return doc.titulo || 'Expediente de Identidad';
     case 'Finanzas':
       return doc.banco ? `${doc.banco} — ${doc.numero_cuenta || ''}` : doc.titulo || 'Cuenta financiera';
     case 'Bienes':
@@ -98,6 +100,7 @@ const DocumentosPage = () => {
   const { logoutUser } = useAuth();
 
   const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('Identidad');
   const [documentos, setDocumentos] = useState([]);
@@ -106,6 +109,7 @@ const DocumentosPage = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isConsultaOpen, setIsConsultaOpen] = useState(false);
   const [formMode, setFormMode] = useState('add');
+  const [identidadTarget, setIdentidadTarget] = useState(null);
 
   // Finanzas modals
   const [isFinFormOpen, setIsFinFormOpen] = useState(false);
@@ -184,9 +188,6 @@ const DocumentosPage = () => {
   const [previewData, setPreviewData] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  // ── NUEVA VALIDACIÓN: Verifica si ya existe un expediente de Identidad cargado ──
-  const tieneExpediente = activeTab === 'Identidad' && documentos.length > 0;
-
   const handleOpenInternalPreview = (fileInfo) => {
     setPreviewData(fileInfo);
     setIsPreviewOpen(true);
@@ -202,7 +203,9 @@ const DocumentosPage = () => {
       switch (activeTab) {
         case 'Identidad':
           respuesta = await getIdentidad();
-          datos = Array.isArray(respuesta) ? respuesta : respuesta.documentos || [];
+          datos = Array.isArray(respuesta)
+            ? respuesta
+            : respuesta.expedientes || respuesta.documentos || [];
           break;
         case 'Finanzas':
           respuesta = await getFinanzas();
@@ -244,24 +247,7 @@ const DocumentosPage = () => {
   };
 
   /* ── Toggle estado documento (Publicar/Borrador) ── */
-  const handleToggleEstado = async (documentoId, tab, doc) => {
-    try {
-      setLoading(true);
-      const estadoActual = doc.estado_documento || doc.estado || 'borrador';
-      const nuevoEstado = estadoActual === 'publicado' ? 'borrador' : 'publicado';
-
-      const { updateDocumentState } = await import('../services/documentos.service');
-      await updateDocumentState(documentoId, nuevoEstado);
-
-      showToast('success', `Documento marcado como ${nuevoEstado === 'publicado' ? 'publicado' : 'borrador'}.`);
-      fetchDocumentos();
-    } catch (err) {
-      console.error(err);
-      showToast('error', 'Error al cambiar el estado del documento.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  // La función handleToggleEstado ha sido eliminada para evitar que los usuarios salten la validación del formulario al cambiar a 'publicado'.
 
   /* ── Bienes: Ver detalle ── */
   const handleVerBien = async (bienId) => {
@@ -279,13 +265,19 @@ const DocumentosPage = () => {
   };
 
   /* ── Bienes: Editar ── */
-  const handleEditarBien = (bienId) => {
-    // Buscar el bien en documentos
-    const bien = documentos.find(d => (d.documento_id || d.id) === bienId);
-    if (bien) {
-      setBienTargetRegistro(bien);
+  const handleEditarBien = async (bienId) => {
+    try {
+      setLoading(true);
+      // Fetch full detail instead of relying on the summarized array
+      const detalle = await getBienDetail(bienId);
+      setBienTargetRegistro(detalle);
       setBienesFormMode('edit');
       setIsBienesFormOpen(true);
+    } catch (err) {
+      console.error(err);
+      showToast('error', 'Error al cargar el detalle del bien para editar.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -424,58 +416,48 @@ const DocumentosPage = () => {
   }, [activeTab]);
 
   /* ── Identidad: guardar expediente ── */
-  const handleSaveExpediente = async (filesState, curpTexto, filesToDelete, estado) => {
+  const handleSaveExpediente = async ({ form, filesState, filesToDelete, estado }) => {
     try {
       setLoading(true);
       const targetState = estado === 'published' ? 'publicado' : 'borrador';
 
-      for (const docId of filesToDelete) {
-        try { await deleteIdentidad(docId); } catch (e) { console.error(e); }
+      const fd = new FormData();
+      fd.append('titulo', form.titulo || 'Expediente de Identidad');
+      fd.append('estado_documento', targetState);
+      fd.append('nombre_padre', form.nombre_padre || '');
+      fd.append('nombre_madre', form.nombre_madre || '');
+
+      if (formMode === 'edit' && identidadTarget) {
+        fd.append('archivos_eliminar', JSON.stringify(filesToDelete));
       }
 
-      for (const doc of filesState) {
-        if (doc.fileObj) {
-          const fd = new FormData();
-          fd.append('archivo', doc.fileObj);
-          fd.append('titulo', doc.nombre || doc.fileObj.name);
-          fd.append('tipo_documento_id', doc.tipo_documento_id);
-          fd.append('estado_documento', targetState);
-          if (String(doc.tipo_documento_id) === '2' && curpTexto) {
-            fd.append('curp_texto', curpTexto);
-          }
-          if (doc.fecha_vencimiento) {
-            fd.append('fecha_vencimiento', doc.fecha_vencimiento);
-          }
-          await addIdentidad(fd);
-        } else {
-          const fd = new FormData();
-          fd.append('estado_documento', targetState);
-          if (String(doc.tipo_documento_id) === '2') {
-            fd.append('curp_texto', curpTexto || '');
-          }
-          if (doc.fecha_vencimiento !== undefined) {
-            fd.append('fecha_vencimiento', doc.fecha_vencimiento);
-          }
-          await updateIdentidad(doc.id, fd);
-        }
-      }
+      // Preparar nuevos archivos (los que tienen fileObj)
+      const nuevosArchivos = filesState.filter(f => f.fileObj);
+      const archivosData = nuevosArchivos.map((f, i) => ({
+        index: i,
+        tipo_documento_id: f.tipo_documento_id,
+        curp_texto: f.tipo_documento_id === 2 ? form.curpTexto : null,
+        fecha_vencimiento: f.fecha_vencimiento || null
+      }));
 
-      const tieneCurp = filesState.some(doc => String(doc.tipo_documento_id) === '2');
-      if (curpTexto && !tieneCurp) {
-        const fd = new FormData();
-        fd.append('titulo', 'CURP');
-        fd.append('tipo_documento_id', 2);
-        fd.append('estado_documento', targetState);
-        fd.append('curp_texto', curpTexto);
+      fd.append('archivos_data', JSON.stringify(archivosData));
+
+      nuevosArchivos.forEach(f => {
+        fd.append('archivos', f.fileObj);
+      });
+
+      if (formMode === 'edit' && identidadTarget) {
+        await updateIdentidad(identidadTarget.documento_id, fd);
+      } else {
         await addIdentidad(fd);
       }
 
-      showToast('success', estado === 'published' ? '¡Expediente de identidad publicado!' : 'Borrador guardado exitosamente.');
+      showToast('success', estado === 'published' ? '¡Expediente publicado!' : 'Borrador guardado exitosamente.');
       setIsFormOpen(false);
       fetchDocumentos();
     } catch (err) {
       console.error('Error al guardar expediente:', err);
-      showToast('error', 'Ocurrió un error al sincronizar con el servidor.');
+      showToast('error', err.response?.data?.error || 'Ocurrió un error al sincronizar con el servidor.');
     } finally {
       setLoading(false);
     }
@@ -618,6 +600,7 @@ const DocumentosPage = () => {
         try {
           setLoading(true);
           switch (activeTab) {
+            case 'Identidad': await deleteIdentidad(id); break;
             case 'Finanzas': await deleteFinanza(id); break;
             case 'Bienes': await deleteBien(id); break;
             case 'Fiscal': await deleteFiscal(id); break;
@@ -710,14 +693,24 @@ const DocumentosPage = () => {
     finally { setLoading(false); }
   };
 
-  const handleSaveFiscal = async ({ form, fileState, estado }) => {
+  const handleSaveFiscal = async ({ form, filesState, filesToDelete, estado }) => {
     try {
       setLoading(true);
       const targetState = estado === 'published' ? 'publicado' : 'borrador';
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ''));
       fd.append('estado_documento', targetState);
-      if (fileState?.fileObj) fd.append('archivo', fileState.fileObj);
+
+      // Archivos a eliminar
+      if (fisFormMode === 'edit' && fisTargetRegistro) {
+        fd.append('archivos_eliminar', JSON.stringify(filesToDelete || []));
+      }
+
+      // Nuevos archivos
+      const nuevos = (filesState || []).filter(f => f.fileObj);
+      const archivosData = nuevos.map((f, i) => ({ index: i, tipo_doc: f.tipo_doc }));
+      if (archivosData.length > 0) fd.append('archivos_data', JSON.stringify(archivosData));
+      nuevos.forEach(f => fd.append('archivos', f.fileObj));
 
       if (fisFormMode === 'edit' && fisTargetRegistro) {
         await updateFiscal(fisTargetRegistro.documento_id, fd);
@@ -755,14 +748,24 @@ const DocumentosPage = () => {
     finally { setLoading(false); }
   };
 
-  const handleSaveInformativo = async ({ form, fileState, estado }) => {
+  const handleSaveInformativo = async ({ form, filesState, filesToDelete, estado }) => {
     try {
       setLoading(true);
       const targetState = estado === 'published' ? 'publicado' : 'borrador';
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ''));
       fd.append('estado_documento', targetState);
-      if (fileState?.fileObj) fd.append('archivo', fileState.fileObj);
+
+      // Archivos a eliminar
+      if (infFormMode === 'edit' && infTargetRegistro) {
+        fd.append('archivos_eliminar', JSON.stringify(filesToDelete || []));
+      }
+
+      // Nuevos archivos
+      const nuevos = (filesState || []).filter(f => f.fileObj);
+      const archivosData = nuevos.map((f, i) => ({ index: i, tipo_doc: f.tipo_doc }));
+      if (archivosData.length > 0) fd.append('archivos_data', JSON.stringify(archivosData));
+      nuevos.forEach(f => fd.append('archivos', f.fileObj));
 
       if (infFormMode === 'edit' && infTargetRegistro) {
         await updateInformativo(infTargetRegistro.documento_id, fd);
@@ -783,7 +786,11 @@ const DocumentosPage = () => {
     try {
       setLoading(true);
       const detail = await getPrevisionDetail(id);
-      setPreDetallePrevision(detail);
+      // Aplanar el objeto: { tipo, seguro/afore, beneficiarios, archivos } → datos en raíz
+      const flat = detail.tipo === 'seguro'
+        ? { ...detail.seguro, tipo: 'seguro', beneficiarios: detail.beneficiarios || [], archivos: detail.archivos || [] }
+        : { ...detail.afore, tipo: 'afore', archivos: detail.archivos || [] };
+      setPreDetallePrevision(flat);
       setIsPreConsultaOpen(true);
     } catch (err) { showToast('error', 'No se pudo cargar el detalle de previsión.'); }
     finally { setLoading(false); }
@@ -793,6 +800,8 @@ const DocumentosPage = () => {
     try {
       setLoading(true);
       const detail = await getPrevisionDetail(id);
+      // Pasar el detail completo con la estructura { tipo, seguro/afore, beneficiarios, archivos }
+      // que PrevisionFormModal ya sabe cómo leer en modo edición
       setPreTargetRegistro(detail);
       setPreFormMode('edit');
       setIsPreFormOpen(true);
@@ -800,14 +809,24 @@ const DocumentosPage = () => {
     finally { setLoading(false); }
   };
 
-  const handleSavePrevision = async ({ subTipo, formSeg, formAfo, beneficiarios, fileState, estado }) => {
+  const handleSavePrevision = async ({ subTipo, formSeg, formAfo, beneficiarios, filesState, filesToDelete, estado }) => {
     try {
       setLoading(true);
       const targetState = estado === 'published' ? 'publicado' : 'borrador';
       const fd = new FormData();
       fd.append('estado_documento', targetState);
-      if (fileState?.fileObj) fd.append('archivo', fileState.fileObj);
       fd.append('beneficiarios', JSON.stringify(beneficiarios));
+
+      // Archivos a eliminar
+      if (preFormMode === 'edit' && preTargetRegistro) {
+        fd.append('archivos_eliminar', JSON.stringify(filesToDelete || []));
+      }
+
+      // Nuevos archivos
+      const nuevos = (filesState || []).filter(f => f.fileObj);
+      const archivosData = nuevos.map((f, i) => ({ index: i, tipo_doc: f.tipo_doc }));
+      if (archivosData.length > 0) fd.append('archivos_data', JSON.stringify(archivosData));
+      nuevos.forEach(f => fd.append('archivos', f.fileObj));
 
       if (subTipo === 'Seguro') {
         Object.entries(formSeg).forEach(([k, v]) => fd.append(k, v ?? ''));
@@ -839,11 +858,8 @@ const DocumentosPage = () => {
   const handleVerTestamento = async (id) => {
     try {
       setLoading(true);
-      const detail = await getTestamentos();
-      const lista = Array.isArray(detail) ? detail : (detail.testamentos || []);
-      const registro = lista.find(t => (t.documento_id === id || t.id === id));
-      if (!registro) throw new Error('Testamento no encontrado');
-      setTestDetalleTestamento(registro);
+      const detail = await getTestamentoDetail(id);
+      setTestDetalleTestamento(detail);
       setIsTestConsultaOpen(true);
     } catch (err) { showToast('error', 'No se pudo cargar el detalle del testamento.'); }
     finally { setLoading(false); }
@@ -852,62 +868,45 @@ const DocumentosPage = () => {
   const handleEditarTestamento = async (id) => {
     try {
       setLoading(true);
-      const detail = await getTestamentos();
-      const lista = Array.isArray(detail) ? detail : (detail.testamentos || []);
-      const registro = lista.find(t => (t.documento_id === id || t.id === id));
-      if (!registro) throw new Error('Testamento no encontrado');
-      setTestTargetRegistro(registro);
+      const detail = await getTestamentoDetail(id);
+      setTestTargetRegistro(detail);
       setTestFormMode('edit');
       setIsTestFormOpen(true);
     } catch (err) { showToast('error', 'No se pudo cargar el detalle del testamento.'); }
     finally { setLoading(false); }
   };
 
-  const handleSaveTestamento = async ({ form, beneficiarios, filesState, filesToDelete, estado }) => {
+  const handleSaveTestamento = async ({ form, herederos, albaceas, filesState, filesToDelete, estado }) => {
     try {
       setLoading(true);
       const targetState = estado === 'published' ? 'publicado' : 'borrador';
 
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ''));
+      fd.append('estado_documento', targetState);
+      fd.append('herederos', JSON.stringify(herederos || []));
+      fd.append('albaceas', JSON.stringify(albaceas || []));
+
+      // Archivos a eliminar (edición)
       if (testFormMode === 'edit' && testTargetRegistro) {
-        // Modo editar: eliminar archivos marcados para borrar
-        for (const fileId of filesToDelete) {
-          try {
-            // Aquí iría el endpoint para eliminar un archivo de testamento
-            // await deleteTestamentoArchivo(testTargetRegistro.documento_id, fileId); 
-          } catch (e) { console.error(e); }
-        }
+        fd.append('archivos_eliminar', JSON.stringify(filesToDelete || []));
+      }
 
-        const fd = new FormData();
-        Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ''));
-        fd.append('estado_documento', targetState);
-        fd.append('beneficiarios', JSON.stringify(beneficiarios || []));
+      // Nuevos archivos (múltiples)
+      const queued = (filesState || []).filter(f => f.fileObj);
+      queued.forEach(f => fd.append('archivos', f.fileObj));
 
-        const queued = filesState.filter(f => f.fileObj);
-        if (queued.length > 0) {
-          fd.append('archivo', queued[0].fileObj);
-          fd.append('tipo_doc', queued[0].tipo_doc);
-        }
-
-        // Actualizar testamento
-        await updateTestamento(testTargetRegistro.documento_id || testTargetRegistro.id, fd);
+      if (testFormMode === 'edit' && testTargetRegistro) {
+        const docId = testTargetRegistro.testamento?.documento_id
+          || testTargetRegistro.documento_id
+          || testTargetRegistro.id;
+        await updateTestamento(docId, fd);
         showToast('success', 'Testamento actualizado correctamente.');
       } else {
-        // Modo agregar
-        const fd = new FormData();
-        Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ''));
-        fd.append('estado_documento', targetState);
-        fd.append('beneficiarios', JSON.stringify(beneficiarios || []));
-
-        const queued = filesState.filter(f => f.fileObj);
-        if (queued.length > 0) {
-          fd.append('archivo', queued[0].fileObj);
-          fd.append('tipo_doc', queued[0].tipo_doc);
-        }
-
-        // Agregar testamento
         await addTestamento(fd);
-        showToast('success', estado === 'published' ? 'Testamento publicado.' : 'Borrador de testamento guardado.');
+        showToast('success', estado === 'published' ? 'Testamento publicado.' : 'Borrador guardado.');
       }
+
       setIsTestFormOpen(false);
       fetchDocumentos();
     } catch (err) {
@@ -915,11 +914,10 @@ const DocumentosPage = () => {
     } finally { setLoading(false); }
   };
 
-  /* ── Botón "Agregar" según pestaña ── */
   const handleAgregar = () => {
     if (activeTab === 'Identidad') {
-      if (tieneExpediente) return;
       setFormMode('add');
+      setIdentidadTarget(null);
       setIsFormOpen(true);
     } else if (activeTab === 'Finanzas') {
       setFinFormMode('add');
@@ -952,13 +950,18 @@ const DocumentosPage = () => {
 
   return (
     <div className="documentos-container">
-      <Sidebar onLogout={handleLogout} />
+      <Sidebar onLogout={handleLogout} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="documentos-main-content">
 
         {/* HEADER SUPERIOR */}
         <header className="doc-header">
-          <h1>Documentos</h1>
+          <div className="header-left">
+            <button className="hamburger-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú">
+              <Menu size={22} />
+            </button>
+            <h1>Documentos</h1>
+          </div>
           <div className="header-actions">
             <NotificacionesBell />
             <div className="topbar-avatar" onClick={() => navigate('/perfil')} title="Ver Perfil" style={{ cursor: 'pointer' }}>
@@ -984,17 +987,12 @@ const DocumentosPage = () => {
                 />
               </div>
 
-              {/* Botón dinámico bloqueable si ya existe un expediente cargado */}
+              {/* Botón dinámico */}
               <button
                 onClick={handleAgregar}
-                className={`upload-global-btn ${tieneExpediente ? 'disabled-btn' : ''}`}
-                disabled={tieneExpediente}
-                style={tieneExpediente ? { opacity: 0.5, cursor: 'not-allowed', backgroundColor: '#94a3b8' } : {}}
+                className="upload-global-btn"
               >
-                {activeTab === 'Identidad'
-                  ? <><Upload size={16} /> Subir documento</>
-                  : <><Plus size={16} /> Agregar</>
-                }
+                <Plus size={16} /> Añadir
               </button>
             </div>
 
@@ -1032,50 +1030,32 @@ const DocumentosPage = () => {
                         Cargando...
                       </td>
                     </tr>
-                  ) : activeTab === 'Identidad' && documentos.length > 0 ? (
-                    <tr className="doc-row">
-                      <td className="doc-name">Expediente de Identidad</td>
-                      <td className="doc-category">Identidad</td>
-                      <td>
-                        <span className={`status-badge ${isExpedientePublicado ? 'published' : 'draft'}`}>
-                          {isExpedientePublicado ? 'Publicado' : 'Borrador'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="actions-wrapper">
-                          <button
-                            onClick={() => { setFormMode('edit'); setIsFormOpen(true); }}
-                            className="action-btn"
-                            title="Editar"
-                          >
-                            <Edit3 size={16} />
-                          </button>
-                          <button onClick={() => setIsConsultaOpen(true)} className="action-btn" title="Ver Expediente">
-                            <Eye size={16} />
-                          </button>
-                          <button onClick={handleDeleteExpediente} className="action-btn delete" title="Eliminar Expediente Completo">
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : activeTab !== 'Identidad' && documentosFiltrados.length > 0 ? (
+                  ) : documentosFiltrados.length > 0 ? (
                     documentosFiltrados.map((doc, idx) => (
                       <tr key={`${activeTab}_${doc.documento_id || doc.id}_${idx}`} className="doc-row">
                         <td className="doc-name">{getNombreRegistro(doc, activeTab)}</td>
                         <td className="doc-category">{activeTab === 'Bienes' ? getCategoryLabel('Bienes', doc) : (categorias.find(c => c.id === activeTab)?.label || activeTab)}</td>
                         <td>
-                          <button
+                          <span
                             className={`status-badge ${getEstadoBadge(doc)}`}
-                            onClick={() => handleToggleEstado(doc.documento_id || doc.id, activeTab, doc)}
-                            title="Click para cambiar estado"
-                            style={{ cursor: 'pointer', border: 'none' }}
+                            title="Estado del documento"
+                            style={{ border: 'none' }}
                           >
                             {getEstadoLabel(doc)}
-                          </button>
+                          </span>
                         </td>
                         <td>
                           <div className="actions-wrapper">
+                            {activeTab === 'Identidad' && (
+                              <>
+                                <button className="action-btn" title="Editar" onClick={() => { setIdentidadTarget(doc); setFormMode('edit'); setIsFormOpen(true); }}>
+                                  <Edit3 size={16} />
+                                </button>
+                                <button className="action-btn" title="Ver Expediente" onClick={() => { setIdentidadTarget(doc); setIsConsultaOpen(true); }}>
+                                  <Eye size={16} />
+                                </button>
+                              </>
+                            )}
                             {activeTab === 'Finanzas' && (
                               <>
                                 <button className="action-btn" title="Editar" onClick={() => handleEditarFinanza(doc.id)}>
@@ -1096,10 +1076,10 @@ const DocumentosPage = () => {
                                 </button>
                                 {((doc.tipo_bien === 'INMUEBLE' && Array.isArray(doc.servicios) ? doc.servicios.length > 0 : typeof doc.servicios === 'string' && doc.servicios.length > 2) ||
                                   (doc.tipo_bien === 'MUEBLE' && Array.isArray(doc.obligaciones) ? doc.obligaciones.length > 0 : typeof doc.obligaciones === 'string' && doc.obligaciones.length > 2)) && (
-                                  <button className="action-btn servicios" title="Subir recibos / servicios" onClick={() => handleAgregarServicio(doc)}>
-                                    <Receipt size={16} />
-                                  </button>
-                                )}
+                                    <button className="action-btn servicios" title="Subir recibos / servicios" onClick={() => handleAgregarServicio(doc)}>
+                                      <Receipt size={16} />
+                                    </button>
+                                  )}
                               </>
                             )}
                             {activeTab === 'Fiscal' && (
@@ -1179,8 +1159,11 @@ const DocumentosPage = () => {
         <IdentidadConsultaModal
           isOpen={isConsultaOpen}
           onClose={() => setIsConsultaOpen(false)}
-          documentos={documentos}
-          onPreviewCustom={handleOpenInternalPreview} // <-- Envía el interceptor
+          documentos={identidadTarget?.archivos || []}
+          expedienteTitulo={identidadTarget?.titulo}
+          nombrePadre={identidadTarget?.nombre_padre}
+          nombreMadre={identidadTarget?.nombre_madre}
+          onPreviewCustom={handleOpenInternalPreview}
           onEdit={() => {
             setIsConsultaOpen(false);
             setFormMode('edit');
@@ -1191,9 +1174,9 @@ const DocumentosPage = () => {
         <IdentidadFormModal
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
-          documentosIniciales={formMode === 'edit' ? documentos : []}
+          expedienteInicial={formMode === 'edit' ? identidadTarget : null}
           onSave={handleSaveExpediente}
-          onPreviewCustom={handleOpenInternalPreview} // <-- Envía el interceptor al modo edición
+          onPreviewCustom={handleOpenInternalPreview}
         />
 
         <VaultFormModal

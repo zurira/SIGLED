@@ -1,4 +1,3 @@
-// src/controllers/documento.controller.js
 const documentoService = require('../services/documentos.service');
 const { buildArchivoData } = require('../helpers/utils');
 

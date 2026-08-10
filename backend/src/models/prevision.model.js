@@ -52,11 +52,20 @@ async function actualizarSeguro(seguroId, datos) {
 
 async function listarSeguros(usuarioId) {
   const [rows] = await pool.execute(
-    `SELECT d.id AS documento_id, d.titulo, d.publicado, d.creado_en,
+    `SELECT d.id AS documento_id,
+            CASE
+              WHEN s.id IS NOT NULL
+                THEN CONCAT('Seguro — ', COALESCE(NULLIF(TRIM(s.aseguradora),''), 'Sin aseguradora'))
+              ELSE d.titulo
+            END AS titulo,
+            d.publicado, d.estado_documento, d.creado_en,
             s.id, s.aseguradora, s.numero_poliza, s.periodo, s.vigencia
-     FROM seguros s
-     JOIN documentos d ON d.id = s.documento_id
+     FROM documentos d
+     JOIN categorias c ON c.id = d.categoria_id AND UPPER(c.nombre) = 'PREVISION'
+     LEFT JOIN seguros s ON s.documento_id = d.id
+     LEFT JOIN afore a   ON a.documento_id = d.id
      WHERE d.usuario_id = ?
+       AND s.id IS NOT NULL
      ORDER BY d.creado_en DESC`,
     [usuarioId]
   );
@@ -101,11 +110,11 @@ async function crearAfore(documentoId, datos) {
       documentoId,
       institucion_seguridad_social,
       nombre_administradora,
-      encriptar(nss),
-      encriptar(numero_expediente),
-      encriptar(cuenta_individual),
+      encriptar(nss || ''),
+      encriptar(numero_expediente || ''),
+      encriptar(cuenta_individual || ''),
       beneficiarios || null,
-      encriptar(clinica_umf)
+      encriptar(clinica_umf || '')
     ]
   );
   return result.insertId;
@@ -129,11 +138,22 @@ async function obtenerAfore(documentoId) {
 
 async function listarAfores(usuarioId) {
   const [rows] = await pool.execute(
-    `SELECT d.id AS documento_id, d.titulo, d.publicado, d.creado_en,
+    `SELECT d.id AS documento_id,
+            CASE
+              WHEN a.id IS NOT NULL
+                THEN CONCAT('AFORE ', COALESCE(
+                       NULLIF(TRIM(a.nombre_administradora),''),
+                       NULLIF(TRIM(a.institucion_seguridad_social),''),
+                       'Sin nombre'))
+              ELSE d.titulo
+            END AS titulo,
+            d.publicado, d.estado_documento, d.creado_en,
             a.id, a.institucion_seguridad_social, a.nombre_administradora
-     FROM afore a
-     JOIN documentos d ON d.id = a.documento_id
+     FROM documentos d
+     JOIN categorias c ON c.id = d.categoria_id AND UPPER(c.nombre) = 'PREVISION'
+     LEFT JOIN afore a ON a.documento_id = d.id
      WHERE d.usuario_id = ?
+       AND a.id IS NOT NULL
      ORDER BY d.creado_en DESC`,
     [usuarioId]
   );

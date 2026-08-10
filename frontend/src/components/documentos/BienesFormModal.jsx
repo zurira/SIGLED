@@ -6,6 +6,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { X, CloudUpload, Trash2, Eye, RefreshCw, AlertCircle, EyeOff } from 'lucide-react';
 import { getBienes } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import AlertBanner from '../common/AlertBanner';
 import '../../css/BienesFormModal.css';
 
@@ -142,10 +143,10 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
         setFormInm(INITIAL_INMUEBLE);
       }
       setFilesState((bienInicial.archivos || []).map(a => ({
-        id: a.id,
-        nombre: a.nombre_archivo,
-        tipo_doc: a.tipo_doc,
-        ruta_almacenamiento: a.ruta_almacenamiento,
+        id: a.id || a.archivo_id || Math.random(),
+        nombre: a.nombre_archivo || a.nombre || 'Documento adjunto',
+        tipo_doc: a.tipo_doc || 'Documento',
+        ruta_almacenamiento: a.ruta_almacenamiento || a.archivo_path || '',
         fileObj: null,
       })));
     } else {
@@ -159,13 +160,19 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
     setDocumentType('');
     setReplacingId(null);
 
-    getBienes()
-      .then(res => {
-        const inm = res?.inmuebles || [];
-        const mue = res?.muebles || [];
-        setRegistros([...inm, ...mue]);
-      })
-      .catch(() => setRegistros([]));
+    // Solo cargar bienes existentes en modo editar para mostrar en el sidebar
+    // En modo agregar no es necesario y evitamos una petición que puede fallar
+    if (isEditMode) {
+      getBienes()
+        .then(res => {
+          const inm = res?.inmuebles || [];
+          const mue = res?.muebles || [];
+          setRegistros([...inm, ...mue]);
+        })
+        .catch(() => setRegistros([]));
+    } else {
+      setRegistros([]);
+    }
   }, [isOpen, bienInicial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen) return null;
@@ -215,8 +222,7 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      const base = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `${base}${f.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: f.nombre, url: buildFileUrl(f.ruta_almacenamiento) });
     }
   };
 
@@ -533,41 +539,6 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
               </div>
             )}
 
-            {/* ── ZONA DE ARCHIVO ── */}
-            {filesState.length > 0 && <hr className="bie-upload-divider" />}
-
-            {/* Lista de archivos ya cargados */}
-            {filesState.length > 0 && (
-              <div className="bie-files-list">
-                {filesState.map(f => (
-                  <div key={f.id} className="bie-file-row">
-                    <span className="bie-file-icon">📄</span>
-                    <div className="bie-file-info">
-                      <span className="bie-file-name" title={f.nombre}>{f.nombre}</span>
-                      <span className="bie-file-tipo">
-                        {docTypeOptions.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
-                      </span>
-                    </div>
-                    <div className="bie-file-actions">
-                      <button type="button" className="bie-file-btn bie-file-btn--delete"
-                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
-                        <Trash2 size={14} />
-                      </button>
-                      <button type="button" className="bie-file-btn"
-                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
-                        <Eye size={14} />
-                      </button>
-                      <button type="button" className="bie-file-btn bie-file-btn--replace"
-                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
-                        <RefreshCw size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {filesState.length > 0 && <hr className="bie-upload-divider" />}
 
             {/* Selector de tipo + dropzone */}
             <div className="bie-form-group" style={{ marginTop: '4px' }}>
@@ -626,25 +597,39 @@ const BienesFormModal = ({ isOpen, onClose, onSave, bienInicial = null, onPrevie
               </ul>
             </div>
 
+            {/* Archivos cargados */}
             {filesState.length > 0 && (
-              <div className="bie-sidebar-section">
+              <div style={{ marginTop: '16px' }}>
                 <p className="bie-right-title">ARCHIVOS CARGADOS</p>
                 <p className="bie-right-subtitle">{filesState.length} archivo{filesState.length !== 1 ? 's' : ''} en el registro</p>
-                {filesState.map((f, i) => (
-                  <div key={f.id} className="bie-sidebar-card" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px' }}>
-                    <span style={{ fontSize: '1.1rem' }}>📄</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <span className="bie-sidebar-card-title" style={{ display: 'block', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {f.nombre}
-                      </span>
-                      <span className="bie-sidebar-card-sub" style={{ display: 'block', fontSize: '0.75rem' }}>
+                {filesState.map((f) => (
+                  <div key={f.id} className="bie-file-row">
+                    <span className="bie-file-icon">📄</span>
+                    <div className="bie-file-info">
+                      <span className="bie-file-name" title={f.nombre}>{f.nombre}</span>
+                      <span className="bie-file-tipo">
                         {docTypeOptions.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
                       </span>
+                    </div>
+                    <div className="bie-file-actions">
+                      <button type="button" className="bie-file-btn bie-file-btn--delete"
+                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
+                        <Trash2 size={14} />
+                      </button>
+                      <button type="button" className="bie-file-btn"
+                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
+                        <Eye size={14} />
+                      </button>
+                      <button type="button" className="bie-file-btn bie-file-btn--replace"
+                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
+                        <RefreshCw size={14} />
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
+
           </div>
         </div>
 

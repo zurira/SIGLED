@@ -1,13 +1,11 @@
 const db = require('../config/db');
 
-// Valor centinela para "sin referencia" (no NULL, para que UNIQUE funcione)
 const SIN_REF = 0;
 
 const MatrizAccesosModel = {
 
   // ─── Obtener matriz por categoría ────────────────────────────────────────
   async obtenerMatrizPorCategoria(usuarioId, categoria) {
-    // 1. Contactos del titular
     const [contactos] = await db.query(
       `SELECT id, nombre_contacto, parentesco
        FROM contactos
@@ -16,14 +14,28 @@ const MatrizAccesosModel = {
       [usuarioId]
     );
 
-    // 2. Todos los documentos de la categoría (publicados + borradores)
-    //    Excluir recibos de servicios (bienes_recibos) que también usan categoría BIENES
-    //    Un documento "padre" de bien tiene entrada en bienes_inmuebles o bienes_muebles
-    //    Los recibos tienen entrada en bienes_recibos — se excluyen aquí
     const [documentos] = await db.query(
-      `SELECT d.id, d.titulo, d.estado_documento, c.nombre AS nombre_categoria
+      `SELECT d.id,
+              CASE
+                WHEN UPPER(c.nombre) = 'PREVISION' AND a.id IS NOT NULL
+                  THEN CONCAT('AFORE ', COALESCE(NULLIF(TRIM(a.nombre_administradora),''),
+                               NULLIF(TRIM(a.institucion_seguridad_social),''), 'Sin nombre'))
+                WHEN UPPER(c.nombre) = 'PREVISION' AND s.id IS NOT NULL
+                  THEN CONCAT('Seguro — ', COALESCE(NULLIF(TRIM(s.aseguradora),''), 'Sin aseguradora'))
+                WHEN UPPER(c.nombre) = 'FINANZAS' AND f.id IS NOT NULL
+                  THEN CONCAT(COALESCE(NULLIF(TRIM(tc.nombre),''), 'Cuenta'), ' ', COALESCE(NULLIF(TRIM(f.banco),''), ''))
+                WHEN UPPER(c.nombre) = 'INFORMATIVOS' AND i.id IS NOT NULL
+                  THEN COALESCE(NULLIF(TRIM(i.titulo),''), d.titulo)
+                ELSE d.titulo
+              END AS titulo,
+              d.estado_documento, c.nombre AS nombre_categoria
        FROM documentos d
        JOIN categorias c ON d.categoria_id = c.id
+       LEFT JOIN afore   a  ON a.documento_id  = d.id AND UPPER(c.nombre) = 'PREVISION'
+       LEFT JOIN seguros s  ON s.documento_id  = d.id AND UPPER(c.nombre) = 'PREVISION'
+       LEFT JOIN finanzas f ON f.documento_id  = d.id AND UPPER(c.nombre) = 'FINANZAS'
+       LEFT JOIN tipos_cuenta_financiera tc ON tc.id = f.tipo_cuenta_id AND UPPER(c.nombre) = 'FINANZAS'
+       LEFT JOIN informativos i ON i.documento_id = d.id AND UPPER(c.nombre) = 'INFORMATIVOS'
        WHERE d.usuario_id = ?
          AND UPPER(c.nombre) = ?
          AND (
@@ -31,7 +43,7 @@ const MatrizAccesosModel = {
            OR EXISTS (SELECT 1 FROM bienes_muebles   WHERE documento_id = d.id)
            OR UPPER(c.nombre) != 'BIENES'
          )
-       ORDER BY d.estado_documento DESC, d.titulo ASC`,
+       ORDER BY d.estado_documento DESC, titulo ASC`,
       [usuarioId, categoria.toUpperCase()]
     );
 
@@ -54,7 +66,7 @@ const MatrizAccesosModel = {
     return { contactos, documentos, matrizPermisos };
   },
 
-  // ─── Obtener matriz para Recuerdos ───────────────────────────────────────
+
   async obtenerMatrizRecuerdos(usuarioId) {
     const [contactos] = await db.query(
       `SELECT id, nombre_contacto, parentesco

@@ -14,7 +14,7 @@ async function listar(req, res) {
 
 async function registrar(req, res) {
   try {
-    await informativosService.registrar(req.usuario.id, req.body, req.file);
+    await informativosService.registrar(req.usuario.id, req.body, req.files || []);
     return res.status(201).json({ mensaje: 'Acceso digital registrado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }
@@ -27,7 +27,7 @@ async function obtener(req, res) {
 
 async function actualizar(req, res) {
   try {
-    await informativosService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.file);
+    await informativosService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.files || []);
     return res.json({ mensaje: 'El registro ha sido actualizado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }

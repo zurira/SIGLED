@@ -77,7 +77,8 @@ async function eliminar(id, usuarioId) {
 // Documentos próximos a vencer (para cron) ────────────────
 // Devuelve docs cuya fecha_vencimiento está entre hoy y +30 días
 // Incluye borradores — la fecha real del documento físico vence
-// independientemente del estado del registro en la app
+// independientemente del estado del registro en la app.
+// Excluye usuarios cuyo legado ya fue liberado.
 async function listarDocumentosProximosVencer() {
   const [rows] = await db.query(
     `SELECT d.id AS documento_id, d.titulo, d.fecha_vencimiento,
@@ -85,8 +86,10 @@ async function listarDocumentosProximosVencer() {
             u.nombre_completo, u.correo
      FROM documentos d
      JOIN usuarios u ON u.id = d.usuario_id
+     LEFT JOIN liberacion_solicitudes ls ON ls.titular_id = d.usuario_id
      WHERE d.fecha_vencimiento IS NOT NULL
        AND d.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+       AND (ls.estado IS NULL OR ls.estado NOT IN ('LIBERADO_EN_CURSO', 'LEGADO_LIBERADO'))
      ORDER BY d.fecha_vencimiento ASC`
   );
   return rows;

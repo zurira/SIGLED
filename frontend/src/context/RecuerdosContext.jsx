@@ -7,9 +7,9 @@ export const RecuerdosProvider = ({ children }) => {
   const [recuerdos, setRecuerdos] = useState([]);
 
   // Memorizamos cargarRecuerdos con useCallback para que mantenga su referencia constante
-  const cargarRecuerdos = useCallback(async (usuarioId) => {
+  const cargarRecuerdos = useCallback(async () => {
     try {
-      const data = await RecuerdosService.listar(usuarioId);
+      const data = await RecuerdosService.listar();
       // Evitamos meter respuestas anidadas de Axios
       const datosLimpios = data?.data ? data.data : data;
       setRecuerdos(Array.isArray(datosLimpios) ? datosLimpios : []);
@@ -21,17 +21,17 @@ export const RecuerdosProvider = ({ children }) => {
 
   const crearRecuerdo = async (recuerdo) => {
     await RecuerdosService.crear(recuerdo);
-    await cargarRecuerdos(recuerdo.usuario_id);
+    await cargarRecuerdos();
   };
 
   const actualizarRecuerdo = async (id, recuerdo) => {
     await RecuerdosService.actualizar(id, recuerdo);
-    await cargarRecuerdos(recuerdo.usuario_id);
+    await cargarRecuerdos();
   };
 
   const eliminarRecuerdo = async (id, usuarioId) => {
     await RecuerdosService.eliminar(id);
-    await cargarRecuerdos(usuarioId);
+    await cargarRecuerdos();
   };
 
   return (

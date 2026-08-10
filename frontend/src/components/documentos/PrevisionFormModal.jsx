@@ -5,27 +5,28 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { X, CloudUpload, Trash2, Eye, RefreshCw, Plus, AlertCircle } from 'lucide-react';
 import { getPrevision } from '../../services/documentos.service';
+import { buildFileUrl } from '../../utils/fileUtils';
 import '../../css/PrevisionFormModal.css';
 
 const INITIAL_SEGURO = {
-  aseguradora:       '',
-  numero_poliza:     '',
+  aseguradora: '',
+  numero_poliza: '',
   producto_asociado: '',
-  monto_periodo:     '',
-  costo_renovacion:  '',
-  periodo:           'ANUAL',
-  vigencia:          '',
-  agente_nombre:     '',
-  agente_telefono:   '',
+  monto_periodo: '',
+  costo_renovacion: '',
+  periodo: 'ANUAL',
+  vigencia: '',
+  agente_nombre: '',
+  agente_telefono: '',
 };
 
 const INITIAL_AFORE = {
   institucion_seguridad_social: 'IMSS',
-  nombre_administradora:        '',
-  nss:                          '',
-  numero_expediente:            '',
-  cuenta_individual:            '',
-  clinica_umf:                  '',
+  nombre_administradora: '',
+  nss: '',
+  numero_expediente: '',
+  cuenta_individual: '',
+  clinica_umf: '',
 };
 
 const DOC_TYPES_SEGURO = [
@@ -40,19 +41,19 @@ const DOC_TYPES_AFORE = [
 ];
 
 const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, onPreviewCustom }) => {
-  const fileInputRef    = useRef(null);
+  const fileInputRef = useRef(null);
   const replaceInputRef = useRef(null);
 
-  const [subTipo, setSubTipo]           = useState('Seguro');
-  const [formSeg, setFormSeg]           = useState(INITIAL_SEGURO);
-  const [formAfo, setFormAfo]           = useState(INITIAL_AFORE);
-  const [beneficiarios, setBenef]       = useState([]);
-  const [filesState, setFilesState]     = useState([]);
+  const [subTipo, setSubTipo] = useState('Seguro');
+  const [formSeg, setFormSeg] = useState(INITIAL_SEGURO);
+  const [formAfo, setFormAfo] = useState(INITIAL_AFORE);
+  const [beneficiarios, setBenef] = useState([]);
+  const [filesState, setFilesState] = useState([]);
   const [filesToDelete, setFilesToDelete] = useState([]);
   const [documentType, setDocumentType] = useState('');
-  const [replacingId, setReplacingId]   = useState(null);
-  const [errorMsg, setErrorMsg]         = useState('');
-  const [registros, setRegistros]       = useState({ seguros: [], afores: [] });
+  const [replacingId, setReplacingId] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [registros, setRegistros] = useState({ seguros: [], afores: [] });
 
   const isEditMode = !!registroInicial;
 
@@ -67,15 +68,15 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
       if (tipo === 'seguro') {
         const s = registroInicial.seguro || registroInicial;
         setFormSeg({
-          aseguradora:       s.aseguradora || '',
-          numero_poliza:     s.numero_poliza || '',
+          aseguradora: s.aseguradora || '',
+          numero_poliza: s.numero_poliza || '',
           producto_asociado: s.producto_asociado || '',
-          monto_periodo:     s.monto_periodo || '',
-          costo_renovacion:  s.costo_renovacion || '',
-          periodo:           s.periodo || 'ANUAL',
-          vigencia:          s.vigencia?.substring?.(0, 10) || '',
-          agente_nombre:     s.agente_nombre || '',
-          agente_telefono:   s.agente_telefono || '',
+          monto_periodo: s.monto_periodo || '',
+          costo_renovacion: s.costo_renovacion || '',
+          periodo: s.periodo || 'ANUAL',
+          vigencia: s.vigencia?.substring?.(0, 10) || '',
+          agente_nombre: s.agente_nombre || '',
+          agente_telefono: s.agente_telefono || '',
         });
         setBenef((registroInicial.beneficiarios || []).map(b => ({ ...b })));
         setFormAfo(INITIAL_AFORE);
@@ -83,21 +84,21 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
         const a = registroInicial.afore || registroInicial;
         setFormAfo({
           institucion_seguridad_social: a.institucion_seguridad_social || 'IMSS',
-          nombre_administradora:        a.nombre_administradora || '',
-          nss:                          a.nss || '',
-          numero_expediente:            a.numero_expediente || '',
-          cuenta_individual:            a.cuenta_individual || '',
-          clinica_umf:                  a.clinica_umf || '',
+          nombre_administradora: a.nombre_administradora || '',
+          nss: a.nss || '',
+          numero_expediente: a.numero_expediente || '',
+          cuenta_individual: a.cuenta_individual || '',
+          clinica_umf: a.clinica_umf || '',
         });
         setBenef([]);
         setFormSeg(INITIAL_SEGURO);
       }
 
       setFilesState((registroInicial.archivos || []).map(a => ({
-        id: a.id,
-        nombre: a.nombre_archivo,
-        tipo_doc: a.tipo_doc,
-        ruta_almacenamiento: a.ruta_almacenamiento,
+        id: a.id || a.archivo_id || Math.random(),
+        nombre: a.nombre_archivo || a.nombre || 'Documento adjunto',
+        tipo_doc: a.tipo_doc || 'Documento',
+        ruta_almacenamiento: a.ruta_almacenamiento || a.archivo_path || '',
         fileObj: null,
       })));
     } else {
@@ -122,7 +123,7 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
   const docTypeOptions = subTipo === 'Seguro' ? DOC_TYPES_SEGURO : DOC_TYPES_AFORE;
 
   // ── Beneficiarios ─────────────────────────────────────────────────────────
-  const addBenef    = () => setBenef(prev => [...prev, { nombre: '', parentesco: '', porcentaje: '' }]);
+  const addBenef = () => setBenef(prev => [...prev, { nombre: '', parentesco: '', porcentaje: '' }]);
   const removeBenef = (i) => setBenef(prev => prev.filter((_, idx) => idx !== i));
   const changeBenef = (i, field, val) => setBenef(prev =>
     prev.map((b, idx) => idx === i ? { ...b, [field]: val } : b)
@@ -131,18 +132,18 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
   // ── Checklist ─────────────────────────────────────────────────────────────
   const requisitos = subTipo === 'Seguro'
     ? [
-        { label: 'Aseguradora',           done: !!formSeg.aseguradora },
-        { label: 'Número de póliza',      done: !!formSeg.numero_poliza },
-        { label: 'Vigencia',              done: !!formSeg.vigencia },
-        { label: 'Al menos 1 beneficiario', done: beneficiarios.filter(b => b.nombre?.trim()).length > 0 },
-        { label: 'Documento adjunto',     done: filesState.length > 0 },
-      ]
+      { label: 'Aseguradora', done: !!formSeg.aseguradora },
+      { label: 'Número de póliza', done: !!formSeg.numero_poliza },
+      { label: 'Vigencia', done: !!formSeg.vigencia },
+      { label: 'Al menos 1 beneficiario', done: beneficiarios.filter(b => b.nombre?.trim()).length > 0 },
+      { label: 'Documento adjunto', done: filesState.length > 0 },
+    ]
     : [
-        { label: 'Institución de seguridad social', done: !!formAfo.institucion_seguridad_social },
-        { label: 'Nombre de la AFORE',              done: !!formAfo.nombre_administradora },
-        { label: formAfo.institucion_seguridad_social === 'ISSSTE' ? 'Número de expediente' : 'NSS', done: formAfo.institucion_seguridad_social === 'ISSSTE' ? !!formAfo.numero_expediente : !!formAfo.nss },
-        { label: 'Documento adjunto',               done: filesState.length > 0 },
-      ];
+      { label: 'Institución de seguridad social', done: !!formAfo.institucion_seguridad_social },
+      { label: 'Nombre de la AFORE', done: !!formAfo.nombre_administradora },
+      { label: formAfo.institucion_seguridad_social === 'ISSSTE' ? 'Número de expediente' : 'NSS', done: formAfo.institucion_seguridad_social === 'ISSSTE' ? !!formAfo.numero_expediente : !!formAfo.nss },
+      { label: 'Documento adjunto', done: filesState.length > 0 },
+    ];
 
   // ── Archivos ───────────────────────────────────────────────────────────────
   const addFileToQueue = (file) => {
@@ -169,8 +170,7 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
     if (f.fileObj) {
       onPreviewCustom({ nombre_archivo: f.nombre, url: URL.createObjectURL(f.fileObj) });
     } else {
-      const base = import.meta.env.VITE_STORAGE_URL || 'http://localhost:4000';
-      onPreviewCustom({ nombre_archivo: f.nombre, url: `${base}${f.ruta_almacenamiento}` });
+      onPreviewCustom({ nombre_archivo: f.nombre, url: buildFileUrl(f.ruta_almacenamiento) });
     }
   };
 
@@ -203,9 +203,9 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
   const handleSave = (estado) => {
     setErrorMsg('');
     if (subTipo === 'Seguro') {
-      if (!formSeg.aseguradora)   { setErrorMsg('La aseguradora es obligatoria.'); return; }
+      if (!formSeg.aseguradora) { setErrorMsg('La aseguradora es obligatoria.'); return; }
       if (!formSeg.numero_poliza) { setErrorMsg('El número de póliza es obligatorio.'); return; }
-      if (!formSeg.vigencia)      { setErrorMsg('La vigencia es obligatoria.'); return; }
+      if (!formSeg.vigencia) { setErrorMsg('La vigencia es obligatoria.'); return; }
       if (beneficiarios.filter(b => b.nombre?.trim()).length === 0) {
         setErrorMsg('Agrega al menos un beneficiario.'); return;
       }
@@ -268,7 +268,7 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
               <>
                 <div className="pre-section-block">
                   <h3 className="pre-section-title">Datos de la póliza</h3>
-                  
+
                   <div className="pre-form-row">
                     <div className="pre-form-group">
                       <label className="pre-label">Aseguradora *</label>
@@ -368,7 +368,7 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
             ) : (
               <div className="pre-section-block">
                 <h3 className="pre-section-title">Datos del AFORE</h3>
-                
+
                 <div className="pre-form-group">
                   <label className="pre-label">Institución de seguridad social *</label>
                   <div className="vault-toggle-pair" style={{ marginTop: '8px', marginBottom: '16px', flexWrap: 'wrap', gap: '6px' }}>
@@ -424,41 +424,6 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
               </div>
             )}
 
-            {/* Archivo */}
-            {filesState.length > 0 && <hr className="pre-upload-divider" />}
-
-            {/* Lista de archivos ya cargados */}
-            {filesState.length > 0 && (
-              <div className="pre-files-list">
-                {filesState.map(f => (
-                  <div key={f.id} className="pre-file-row">
-                    <span className="pre-file-icon">📄</span>
-                    <div className="pre-file-info">
-                      <span className="pre-file-name" title={f.nombre}>{f.nombre}</span>
-                      <span className="pre-file-tipo">
-                        {docTypeOptions.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
-                      </span>
-                    </div>
-                    <div className="pre-file-actions">
-                      <button type="button" className="pre-file-btn pre-file-btn--delete"
-                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
-                        <Trash2 size={14} />
-                      </button>
-                      <button type="button" className="pre-file-btn"
-                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
-                        <Eye size={14} />
-                      </button>
-                      <button type="button" className="pre-file-btn pre-file-btn--replace"
-                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
-                        <RefreshCw size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {filesState.length > 0 && <hr className="pre-upload-divider" />}
 
             {/* Selector de tipo + dropzone */}
             <div className="pre-form-group" style={{ marginTop: '4px' }}>
@@ -533,6 +498,39 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
                 ))}
               </div>
             )}
+
+            {/* Archivos cargados */}
+            {filesState.length > 0 && (
+              <div className="pre-sidebar-section">
+                <p className="pre-right-title">ARCHIVOS CARGADOS</p>
+                <p className="pre-right-subtitle">{filesState.length} archivo{filesState.length !== 1 ? 's' : ''} en el registro</p>
+                {filesState.map((f) => (
+                  <div key={f.id} className="pre-file-row">
+                    <span className="pre-file-icon">📄</span>
+                    <div className="pre-file-info">
+                      <span className="pre-file-name" title={f.nombre}>{f.nombre}</span>
+                      <span className="pre-file-tipo">
+                        {docTypeOptions.find(opt => opt.id === f.tipo_doc)?.label || f.tipo_doc}
+                      </span>
+                    </div>
+                    <div className="pre-file-actions">
+                      <button type="button" className="pre-file-btn pre-file-btn--delete"
+                        title="Eliminar" onClick={e => handleDeleteFile(e, f)}>
+                        <Trash2 size={14} />
+                      </button>
+                      <button type="button" className="pre-file-btn"
+                        title="Vista previa" onClick={e => handlePreviewFile(e, f)}>
+                        <Eye size={14} />
+                      </button>
+                      <button type="button" className="pre-file-btn pre-file-btn--replace"
+                        title="Reemplazar" onClick={e => triggerReplace(e, f.id)}>
+                        <RefreshCw size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -543,7 +541,7 @@ const PrevisionFormModal = ({ isOpen, onClose, onSave, registroInicial = null, o
             </div>
           )}
           <div className="pre-footer-actions">
-            <button className="pre-btn-draft"   onClick={() => handleSave('draft')}>Guardar como Borrador</button>
+            <button className="pre-btn-draft" onClick={() => handleSave('draft')}>Guardar como Borrador</button>
             <button className="pre-btn-publish" onClick={() => handleSave('published')}>Publicar documento</button>
           </div>
         </div>

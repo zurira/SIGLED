@@ -117,7 +117,7 @@ async function listarAlbaceas(testamentoId) {
 
 async function listarTestamentos(usuarioId) {
   const [rows] = await pool.execute(
-    `SELECT d.id AS documento_id, d.titulo, d.publicado, d.creado_en,
+    `SELECT d.id AS documento_id, d.titulo, d.publicado, d.estado_documento, d.creado_en,
             t.id, t.tipo_testamento, t.notario_nombre, t.fecha_firma,
             a.nombre_archivo, a.ruta_almacenamiento, a.tipo_mime
      FROM testamentos t

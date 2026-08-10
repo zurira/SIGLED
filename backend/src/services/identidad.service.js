@@ -6,30 +6,18 @@ const documentoModel = require('../models/documento.model');
 class IdentidadService {
 
   async listar(usuarioId) {
-    const data = await identidadModel.listarIdentidad(usuarioId);
+    const { expedientes } = await identidadModel.listarIdentidad(usuarioId);
     const tipos = await identidadModel.listarTipos();
-
-    // Mapeamos los campos del archivo de forma limpia si existen
-    if (data && data.documentos) {
-      data.documentos = data.documentos.map(doc => {
-        const ruta = doc.archivo_path || null;
-        return {
-          ...doc,
-          ruta_almacenamiento: ruta,
-          // Extrae el nombre de archivo del path de forma segura sin importar el SO (Win/Linux)
-          nombre_archivo: ruta ? ruta.replace(/^.*[\\/]/, '') : null
-        };
-      });
-    }
-
-    return { ...data, tipos };
+    return { expedientes, tipos };
   }
 
-  async registrar(usuarioId, body, file) {
-    const { titulo, descripcion, tipo_documento_id, estado_documento, fecha_vencimiento, curp_texto, nombre_padre, nombre_madre } = body;
+  async registrar(usuarioId, body, files) {
+    // files could be an array of multer files
+    const { titulo, descripcion, estado_documento, nombre_padre, nombre_madre, archivos_data } = body;
+    // archivos_data is a JSON string of array with { tipo_documento_id, curp_texto, fecha_vencimiento, index }
 
-    if (!titulo || !tipo_documento_id) {
-      throw { status: 400, message: 'Faltan campos obligatorios: título y tipo de documento.' };
+    if (!titulo) {
+      throw { status: 400, message: 'Falta el título del expediente.' };
     }
 
     const connection = await pool.getConnection();
@@ -38,27 +26,43 @@ class IdentidadService {
 
       const categoriaId = await documentoModel.obtenerCategoriaId('IDENTIDAD');
 
-      const cleanVencimiento = (fecha_vencimiento && fecha_vencimiento !== 'null' && fecha_vencimiento !== 'undefined' && fecha_vencimiento !== '') ? fecha_vencimiento : null;
-
-      // Creamos el documento base genérico dentro de la transacción
       const documentoId = await documentosService.crearDocumentoBase({
         usuario_id: usuarioId,
         categoria_id: categoriaId,
         titulo,
         descripcion,
         estado_documento: estado_documento || 'borrador',
-        fecha_vencimiento: cleanVencimiento
-      }, file, connection);
+        fecha_vencimiento: null
+      }, null, connection); // No file attached to the base document itself
 
-      // Guardamos la relación específica en la tabla 'identidad'
-      const sqlIdentidad = `INSERT INTO identidad (documento_id, tipo_documento_id, curp_texto, nombre_padre, nombre_madre) VALUES (?, ?, ?, ?, ?)`;
-      await connection.execute(sqlIdentidad, [
+      const sqlIdentidad = `INSERT INTO identidad (documento_id, nombre_padre, nombre_madre) VALUES (?, ?, ?)`;
+      const [resId] = await connection.execute(sqlIdentidad, [
         documentoId,
-        tipo_documento_id,
-        curp_texto || null,
         nombre_padre || null,
         nombre_madre || null
       ]);
+      const identidadId = resId.insertId;
+
+      if (archivos_data && files && files.length > 0) {
+        let parsedData = [];
+        try { parsedData = JSON.parse(archivos_data); } catch(e) {}
+        
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const fileData = parsedData.find(d => d.index === i) || {};
+          
+          const sqlFile = `INSERT INTO identidad_archivos (identidad_id, tipo_documento_id, curp_texto, ruta_almacenamiento, nombre_archivo, fecha_vencimiento) VALUES (?, ?, ?, ?, ?, ?)`;
+          await connection.execute(sqlFile, [
+            identidadId,
+            fileData.tipo_documento_id,
+            fileData.curp_texto || null,
+            '/uploads/' + file.filename,
+            file.originalname,
+            fileData.fecha_vencimiento || null
+          ]);
+        }
+      }
+
       await connection.commit();
       return documentoId;
     } catch (error) {
@@ -69,41 +73,70 @@ class IdentidadService {
     }
   }
 
-  async actualizar(documentoId, usuarioId, body, file) {
-    const { titulo, descripcion, tipo_documento_id, estado_documento, fecha_vencimiento, curp_texto, nombre_padre, nombre_madre } = body;
+  async actualizar(documentoId, usuarioId, body, files) {
+    // We only update the parent and add NEW files.
+    // Deletions are handled by a separate endpoint (eliminarArchivo) or we can handle it here if passed
+    const { titulo, descripcion, estado_documento, nombre_padre, nombre_madre, archivos_data, archivos_eliminar } = body;
 
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-
-      const cleanVencimiento = fecha_vencimiento !== undefined 
-        ? ((fecha_vencimiento && fecha_vencimiento !== 'null' && fecha_vencimiento !== 'undefined' && fecha_vencimiento !== '') ? fecha_vencimiento : null)
-        : undefined;
 
       // Actualizamos los campos genéricos del documento base
       await documentosService.actualizarDocumentoBase(documentoId, usuarioId, {
         titulo,
         descripcion,
         estado_documento,
-        fecha_vencimiento: cleanVencimiento
-      }, file, connection);
+      }, null, connection);
+
+      // Obtener identidad_id
+      const [idRows] = await connection.execute('SELECT id FROM identidad WHERE documento_id = ?', [documentoId]);
+      if (!idRows.length) throw new Error("Identidad not found");
+      const identidadId = idRows[0].id;
 
       // Actualizamos los campos específicos en la tabla identidad
       const sqlIdentidad = `UPDATE identidad SET 
-                            tipo_documento_id = COALESCE(?, tipo_documento_id),
-                            curp_texto = ?,
                             nombre_padre = ?,
                             nombre_madre = ?
                             WHERE documento_id = ?`;
       await connection.execute(sqlIdentidad, [
-        tipo_documento_id || null,
-        curp_texto || null,
         nombre_padre || null,
         nombre_madre || null,
         documentoId
       ]);
+      
+      // Delete requested files
+      if (archivos_eliminar) {
+          let toDelete = [];
+          try { toDelete = JSON.parse(archivos_eliminar); } catch(e){}
+          for (let aid of toDelete) {
+              await connection.execute('DELETE FROM identidad_archivos WHERE id = ? AND identidad_id = ?', [aid, identidadId]);
+          }
+      }
+
+      // Insert new files
+      if (archivos_data && files && files.length > 0) {
+        let parsedData = [];
+        try { parsedData = JSON.parse(archivos_data); } catch(e) {}
+        
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const fileData = parsedData.find(d => d.index === i) || {};
+          
+          const sqlFile = `INSERT INTO identidad_archivos (identidad_id, tipo_documento_id, curp_texto, ruta_almacenamiento, nombre_archivo, fecha_vencimiento) VALUES (?, ?, ?, ?, ?, ?)`;
+          await connection.execute(sqlFile, [
+            identidadId,
+            fileData.tipo_documento_id,
+            fileData.curp_texto || null,
+            '/uploads/' + file.filename,
+            file.originalname,
+            fileData.fecha_vencimiento || null
+          ]);
+        }
+      }
+
       await connection.commit();
-      return { mensaje: 'Documento de identidad actualizado con éxito.' };
+      return { mensaje: 'Expediente de identidad actualizado con éxito.' };
     } catch (error) {
       await connection.rollback();
       throw error;

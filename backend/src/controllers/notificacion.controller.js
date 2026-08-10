@@ -6,8 +6,7 @@ const handleError = (res, err) => {
   return res.status(500).json({ error: 'Error interno del servidor.' });
 };
 
-// GET /api/notificaciones
-// Query: ?soloNoLeidas=true
+
 async function listar(req, res) {
   try {
     const soloNoLeidas = req.query.soloNoLeidas === 'true';
@@ -17,7 +16,6 @@ async function listar(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
-// GET /api/notificaciones/contador
 async function contador(req, res) {
   try {
     const total = await notifService.contarNoLeidas(req.usuario.id);
@@ -25,7 +23,6 @@ async function contador(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
-// PATCH /api/notificaciones/:id/leida
 async function marcarLeida(req, res) {
   try {
     await notifService.marcarLeida(req.params.id, req.usuario.id);
@@ -33,7 +30,6 @@ async function marcarLeida(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
-// PATCH /api/notificaciones/leer-todas
 async function marcarTodasLeidas(req, res) {
   try {
     await notifService.marcarTodasLeidas(req.usuario.id);
@@ -41,7 +37,6 @@ async function marcarTodasLeidas(req, res) {
   } catch (e) { return handleError(res, e); }
 }
 
-// DELETE /api/notificaciones/:id
 async function eliminar(req, res) {
   try {
     await notifService.eliminar(req.params.id, req.usuario.id);

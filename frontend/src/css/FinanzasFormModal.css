@@ -632,3 +632,58 @@
   25%       { transform: translateX(-4px); }
   75%       { transform: translateX(4px); }
 }
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .fin-container {
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  .fin-header {
+    padding: 16px;
+  }
+
+  .fin-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .fin-left {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+    border-right: none;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .fin-right {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .fin-footer {
+    padding: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .fin-form-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .fin-subtipo-row {
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: 8px;
+  }
+
+  .fin-input, .fin-select, .fin-textarea {
+    font-size: 16px;
+  }
+}

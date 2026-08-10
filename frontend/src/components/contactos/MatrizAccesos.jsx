@@ -45,14 +45,14 @@ export const OPCIONES_PERMISO = [
   {
     id: 'LECTURA',
     label: 'Acceso limitado',
-    descripcion: 'Puede activar cuenta y ver en modo consulta. Sin descargas.',
+    descripcion: 'Puede acceder al legado en modo consulta. Sin descargas.',
     Icon: Lock,
     colorClass: 'permiso-lectura',
   },
   {
     id: 'LECTURA_DESCARGA',
     label: 'Acceso total',
-    descripcion: 'Acceso completo tras el Evento de Liberación. Puede descargar.',
+    descripcion: 'Puede acceder al legado. Puede descargar.',
     Icon: KeyRound,
     colorClass: 'permiso-total',
   },

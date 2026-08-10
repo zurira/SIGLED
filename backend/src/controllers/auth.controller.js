@@ -1,5 +1,3 @@
-
-
 const authService = require('../services/auth.service');
 const usuarioModel = require('../models/usuario.model');
 const { AppError } = require('../middlewares/errores.middleware');
@@ -145,6 +143,19 @@ async function obtenerPerfil(req, res, next) {
   }
 }
 
+async function cambiarContrasena(req, res, next) {
+  try {
+    const { nueva_contrasena } = req.body;
+    if (!nueva_contrasena || nueva_contrasena.length < 8) {
+      return res.status(400).json({ error: 'La contraseña debe tener mínimo 8 caracteres.' });
+    }
+    await authService.cambiarContrasena(req.usuario.id, nueva_contrasena);
+    return res.json({ exito: true, mensaje: 'Contraseña actualizada correctamente.' });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   registrar,
   verificarCuenta,
@@ -156,4 +167,5 @@ module.exports = {
   reenviarCodigo,
   logout,
   obtenerPerfil,
+  cambiarContrasena,
 };

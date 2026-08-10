@@ -1,4 +1,23 @@
-/* Sidebar.css */
+/* ============================================================
+   Sidebar.css — Responsive (desktop + hamburger móvil)
+   ============================================================ */
+
+/* ── Overlay oscuro para móvil ── */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 200;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Sidebar principal ── */
 .sidebar-container {
   width: 260px;
   height: 100vh;
@@ -9,6 +28,32 @@
   justify-content: space-between;
   padding: 24px;
   box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+/* ── Botón "X" cerrar — oculto en desktop ── */
+.sidebar-mobile-close {
+  display: none;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.sidebar-close-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.sidebar-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .sidebar-logo-section {
@@ -30,6 +75,7 @@
   color: #ffffff;
   font-weight: 700;
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 .sidebar-brand-name {
@@ -98,7 +144,6 @@
   color: #ef4444;
 }
 
-
 /* ── Punto rojo de notificaciones no leídas ── */
 .sidebar-notif-dot {
   position: absolute;
@@ -112,7 +157,39 @@
   pointer-events: none;
 }
 
-/* Cuando el ítem está activo, el borde del punto combina con el fondo activo */
 .sidebar-nav-item.active .sidebar-notif-dot {
   border-color: #eff6ff;
+}
+
+/* ============================================================
+   RESPONSIVE — Hamburger en móvil (≤ 768px)
+   ============================================================ */
+@media (max-width: 768px) {
+  /* El overlay se muestra sólo cuando el sidebar está abierto */
+  .sidebar-overlay {
+    display: block;
+  }
+
+  /* El sidebar se oculta fuera de pantalla por defecto */
+  .sidebar-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100dvh;
+    z-index: 300;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: none;
+  }
+
+  /* Cuando está abierto, se desliza dentro */
+  .sidebar-container.sidebar-open {
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Mostrar el botón cerrar */
+  .sidebar-mobile-close {
+    display: flex;
+  }
 }

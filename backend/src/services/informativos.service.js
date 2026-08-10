@@ -17,18 +17,27 @@ async function listar(usuarioId) {
   return { informativos, tipos };
 }
 
-async function registrar(usuarioId, body, file) {
+async function registrar(usuarioId, body, files) {
   const { tipo_informativo_id, titulo, usuario, contrasena } = body;
   if (!tipo_informativo_id || !titulo || !usuario || !contrasena) {
     throw { status: 400, message: 'Faltan campos obligatorios.' };
   }
   const categoriaId = await documentoModel.obtenerCategoriaId('INFORMATIVOS');
-  const archivoData = buildArchivoData(file);
   const documentoId = await documentoModel.crearDocumento(
-    usuarioId, categoriaId, titulo, body.descripcion || null, archivoData
+    usuarioId, categoriaId, titulo, body.descripcion || null, null
   );
   if (body.publicado !== undefined) {
     await documentoModel.actualizarPublicado(documentoId, usuarioId, body.publicado === 'true');
+  }
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    if (body.estado_documento === 'publicado') {
+      await documentoModel.actualizarPublicado(documentoId, usuarioId, true);
+    }
+  }
+  for (const file of (files || [])) {
+    const archivoData = buildArchivoData(file);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
   await informativosModel.crearInformativo(documentoId, body);
   return documentoId;
@@ -43,13 +52,26 @@ async function obtener(documentoId, usuarioId) {
   return { ...info, archivos };
 }
 
-async function actualizar(documentoId, usuarioId, body, file) {
+async function actualizar(documentoId, usuarioId, body, files) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
   const info = await informativosModel.obtenerInformativo(documentoId);
+
+  // Eliminar archivos marcados para borrar
+  if (body.archivos_eliminar) {
+    let ids = [];
+    try { ids = JSON.parse(body.archivos_eliminar); } catch (e) {}
+    for (const archivoId of ids) {
+      await documentoModel.eliminarArchivo(archivoId, documentoId);
+    }
+  }
+
   await informativosModel.actualizarInformativo(info.id, body);
-  if (file) {
+  for (const file of (files || [])) {
     await documentoModel.guardarArchivo(documentoId, buildArchivoData(file));
+  }
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
   }
 }
 

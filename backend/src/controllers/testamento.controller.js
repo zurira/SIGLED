@@ -14,7 +14,7 @@ async function listar(req, res) {
 
 async function registrar(req, res) {
   try {
-    await testamentoService.registrar(req.usuario.id, req.body, req.file);
+    await testamentoService.registrar(req.usuario.id, req.body, req.files || []);
     return res.status(201).json({ mensaje: 'Testamento registrado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }
@@ -27,7 +27,7 @@ async function obtener(req, res) {
 
 async function actualizar(req, res) {
   try {
-    await testamentoService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.file);
+    await testamentoService.actualizar(req.params.documentoId, req.usuario.id, req.body, req.files || []);
     return res.json({ mensaje: 'Testamento actualizado correctamente.' });
   } catch (e) { return handleError(res, e); }
 }

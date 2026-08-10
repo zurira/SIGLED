@@ -1,12 +1,5 @@
-// Modelado de códigos de verificción
-// Verificación de registro
-// OTP de login 2FA
-// Recuperación de contraseña
 const pool = require('../config/db');
 
-/**
- * IDs de tipos de código
- */
 const TIPOS = {
   REGISTRO: 1,
   LOGIN_OTP: 2,

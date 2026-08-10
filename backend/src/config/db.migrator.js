@@ -116,7 +116,57 @@ async function ejecutarMigraciones() {
       console.log('Columna estado_documento agregada a documentos');
     }
 
-    // ── Agregar columna actualizado_en a documentos si no existe ──
+    // ── Agregar columna curp a usuarios si no existe ──────────────
+    const [colsCurp] = await conn.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'usuarios'
+        AND COLUMN_NAME = 'curp'
+    `);
+    if (colsCurp.length === 0) {
+      await conn.execute(`
+        ALTER TABLE usuarios
+        ADD COLUMN curp VARCHAR(20) NULL AFTER nombre_completo
+      `);
+      console.log('Columna curp agregada a usuarios');
+    }
+
+    // ── Columna contrasena_temporal ───────────────────────────────
+    const [colsContrTemp] = await conn.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'usuarios'
+        AND COLUMN_NAME = 'contrasena_temporal'
+    `);
+    if (colsContrTemp.length === 0) {
+      await conn.execute(`
+        ALTER TABLE usuarios
+        ADD COLUMN contrasena_temporal TINYINT(1) NOT NULL DEFAULT 0
+        AFTER contrasena
+      `);
+      console.log('Columna contrasena_temporal agregada a usuarios');
+    }
+
+    // ── Columnas nombre_madre / nombre_padre en perfil ────────────
+    const [colsMadre] = await conn.execute(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'perfil'
+        AND COLUMN_NAME = 'nombre_madre'
+    `);
+    if (colsMadre.length === 0) {
+      await conn.execute(`
+        ALTER TABLE perfil
+        ADD COLUMN nombre_madre VARCHAR(150) NULL AFTER nombre_padres,
+        ADD COLUMN nombre_padre VARCHAR(150) NULL AFTER nombre_madre
+      `);
+      console.log('Columnas nombre_madre y nombre_padre agregadas a perfil');
+    }
+
+    //
+    await conn.execute(`INSERT IGNORE INTO roles (nombre) VALUES ('ADMIN_EMPRESA')`);
+    console.log('Rol ADMIN_EMPRESA verificado');
+
     const [colsActualizado] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -132,7 +182,6 @@ async function ejecutarMigraciones() {
       console.log('Columna actualizado_en agregada a documentos');
     }
 
-    // ── Agregar servicios JSON a bienes_inmuebles si no existe
     const [colsServicios] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -144,7 +193,6 @@ async function ejecutarMigraciones() {
       console.log('Columna servicios (JSON) agregada a bienes_inmuebles');
     }
 
-    // Agregar obligaciones JSON a bienes_muebles si no existe ──
     const [colsObligaciones] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -156,7 +204,6 @@ async function ejecutarMigraciones() {
       console.log('Columna obligaciones (JSON) agregada a bienes_muebles');
     }
 
-    //Crear tabla bienes_recibos si no existe
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS bienes_recibos (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -175,7 +222,6 @@ async function ejecutarMigraciones() {
     `);
     console.log('Tabla bienes_recibos verificada/creada');
 
-    // Agregar bien_mueble_id a bienes_recibos si la tabla ya existía pero sin la columna
     const [colsBienMuebleId] = await conn.execute(`
       SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
       WHERE TABLE_SCHEMA = DATABASE()
@@ -191,18 +237,11 @@ async function ejecutarMigraciones() {
       console.log('Columna bien_mueble_id agregada a bienes_recibos');
     }
 
-    // Crear índice para búsquedas rápidas por estado
     try {
-      await conn.execute(`
-        CREATE INDEX IF NOT EXISTS idx_documentos_estado
-        ON documentos(usuario_id, estado_documento)
-      `);
+      await conn.execute(`CREATE INDEX idx_documentos_estado ON documentos(usuario_id, estado_documento)`);
       console.log('Índice idx_documentos_estado creado');
-    } catch (e) {
-      // El índice probablemente ya existe
-    }
+    } catch (e) { /* ya existe */ }
 
-    // ── Migrar datos existentes: mapear publicado a estado_documento ──
     await conn.execute(`
       UPDATE documentos SET estado_documento = 'publicado'
       WHERE publicado = TRUE AND estado_documento = 'borrador'
@@ -212,7 +251,6 @@ async function ejecutarMigraciones() {
       WHERE publicado = FALSE AND estado_documento = 'borrador'
     `);
 
-    // Tabla: finanzas_archivos (múltiples contratos por cuenta)
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS finanzas_archivos (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -226,6 +264,80 @@ async function ejecutarMigraciones() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     console.log('Tabla finanzas_archivos lista (múltiples contratos)');
+
+    await conn.execute(`INSERT IGNORE INTO roles (nombre) VALUES ('ADMIN_EMPRESA')`);
+    console.log('Rol ADMIN_EMPRESA verificado');
+
+
+    await conn.execute(`
+      INSERT IGNORE INTO tipos_informativo (id, nombre) VALUES
+        (1, 'Cuenta digital'),
+        (2, 'Correo electrónico'),
+        (3, 'Red social'),
+        (4, 'Suscripción'),
+        (5, 'Almacenamiento en la nube'),
+        (6, 'Banca en línea'),
+        (7, 'Otro')
+    `);
+    console.log('Tipos de informativo sincronizados');
+
+    await conn.execute(`
+      INSERT IGNORE INTO tipos_cuenta_financiera (id, nombre) VALUES
+        (1, 'Cuenta de Ahorro'),
+        (2, 'Cuenta de Nómina'),
+        (3, 'Cuenta de Cheques'),
+        (4, 'Tarjeta de Crédito'),
+        (5, 'Inversión'),
+        (6, 'Otra')
+    `);
+    console.log('Tipos de cuenta financiera sincronizados');
+
+    // ── Corregir títulos de AFORE: cualquier doc PREVISION con registro en afore ──
+    // Se actualiza siempre que el título NO siga ya el patrón "AFORE ..."
+    await conn.execute(`
+      UPDATE documentos d
+      JOIN afore a ON a.documento_id = d.id
+      SET d.titulo = CONCAT('AFORE ',
+        COALESCE(NULLIF(TRIM(a.nombre_administradora), ''),
+                 NULLIF(TRIM(a.institucion_seguridad_social), ''),
+                 'Sin nombre'))
+      WHERE d.titulo NOT LIKE 'AFORE %'
+    `);
+
+    // ── Corregir títulos de Seguro: cualquier doc PREVISION con registro en seguros ──
+    await conn.execute(`
+      UPDATE documentos d
+      JOIN seguros s ON s.documento_id = d.id
+      SET d.titulo = CONCAT('Seguro — ', COALESCE(NULLIF(TRIM(s.aseguradora), ''), 'Sin aseguradora'))
+      WHERE d.titulo NOT LIKE 'Seguro%'
+        AND d.titulo NOT LIKE 'Póliza%'
+    `);
+
+    // ── Corregir documentos PREVISION huérfanos (sin afore ni seguro): renombrar para que sean visibles ──
+    await conn.execute(`
+      UPDATE documentos d
+      JOIN categorias c ON c.id = d.categoria_id AND UPPER(c.nombre) = 'PREVISION'
+      LEFT JOIN afore a ON a.documento_id = d.id
+      LEFT JOIN seguros s ON s.documento_id = d.id
+      SET d.titulo = CONCAT('Previsión — ', DATE_FORMAT(d.creado_en, '%d/%m/%Y'))
+      WHERE a.id IS NULL AND s.id IS NULL
+        AND (d.titulo = 'Previsión' OR d.titulo = 'Prevision' OR d.titulo = '')
+    `);
+    // ── Corregir títulos de Finanzas con banco vacío ("Cuenta ") ──
+    await conn.execute(`
+      UPDATE documentos d
+      JOIN finanzas f ON f.documento_id = d.id
+      JOIN categorias c ON c.id = d.categoria_id AND UPPER(c.nombre) = 'FINANZAS'
+      LEFT JOIN tipos_cuenta_financiera tc ON tc.id = f.tipo_cuenta_id
+      SET d.titulo = CONCAT(
+        COALESCE(NULLIF(TRIM(tc.nombre),''), 'Cuenta'),
+        CASE WHEN TRIM(f.banco) != '' THEN CONCAT(' ', TRIM(f.banco)) ELSE '' END
+      )
+      WHERE d.titulo = 'Cuenta ' OR d.titulo = '' OR d.titulo IS NULL
+        OR d.titulo REGEXP '^Cuenta\\s*$'
+    `);
+    console.log('Títulos de AFORE y Seguro corregidos');
+    console.log('Títulos de Finanzas normalizados');
 
     //  notificaciones
     await conn.execute(`
@@ -250,10 +362,9 @@ async function ejecutarMigraciones() {
         FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    await conn.execute(`
-      CREATE INDEX IF NOT EXISTS idx_notif_usuario
-      ON notificaciones(usuario_id, leida, creado_en)
-    `);
+    try {
+      await conn.execute(`CREATE INDEX idx_notif_usuario ON notificaciones(usuario_id, leida, creado_en)`);
+    } catch (e) { /* ya existe */ }
     console.log('Tabla notificaciones verificada/creada');
 
     // login_attempts
@@ -266,17 +377,60 @@ async function ejecutarMigraciones() {
         creado_en   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
+    try {
+      await conn.execute(`CREATE INDEX idx_attempts_correo ON login_attempts(correo, creado_en)`);
+    } catch (e) { /* ya existe */ }
+    console.log('Tabla login_attempts verificada/creada');
+
+    // accesos_log - auditoría de acciones en el sistema
     await conn.execute(`
-      CREATE INDEX IF NOT EXISTS idx_attempts_correo
-      ON login_attempts(correo, creado_en)
+      CREATE TABLE IF NOT EXISTS accesos_log (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        usuario_id  INT NOT NULL,
+        accion      VARCHAR(50) NOT NULL,
+        recurso     VARCHAR(255) NOT NULL,
+        ip          VARCHAR(64) NOT NULL,
+        creado_en   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
-    console.log('abla login_attempts verificada/creada');
+    try {
+      await conn.execute(`CREATE INDEX idx_accesos_usuario ON accesos_log(usuario_id, creado_en)`);
+    } catch (e) { /* ya existe */ }
+    console.log('Tabla accesos_log verificada/creada');
+
+
+    // ── Tabla: legado_sesiones
+    // Sesiones de acceso al legado para contactos sin cuenta.
+    // Cada sesión dura 8h y se crea validando CURP del contacto.
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS legado_sesiones (
+        id              INT AUTO_INCREMENT PRIMARY KEY,
+        token_acceso    VARCHAR(600) NOT NULL,
+        contacto_id     INT NOT NULL,
+        titular_id      INT NOT NULL,
+        solicitud_id    INT NOT NULL,
+        permiso         ENUM('LECTURA','LECTURA_DESCARGA') NOT NULL,
+        session_token   VARCHAR(255) UNIQUE NOT NULL,
+        ip_acceso       VARCHAR(64) NULL,
+        expira_en       TIMESTAMP NOT NULL,
+        creado_en       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (contacto_id)  REFERENCES contactos(id)  ON DELETE CASCADE,
+        FOREIGN KEY (titular_id)   REFERENCES usuarios(id)   ON DELETE CASCADE,
+        FOREIGN KEY (solicitud_id) REFERENCES liberacion_solicitudes(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    try {
+      await conn.execute(
+        'CREATE INDEX idx_legado_session ON legado_sesiones(session_token, expira_en)'
+      );
+    } catch { /* índice ya existe */ }
+    console.log('Tabla legado_sesiones verificada/creada');
 
     console.log('Migraciones completadas correctamente.');
 
   } catch (error) {
     console.error('Error durante las migraciones:', error.message);
-    // No lanzar el error — el servidor puede continuar con tablas existentes
   } finally {
     conn.release();
   }

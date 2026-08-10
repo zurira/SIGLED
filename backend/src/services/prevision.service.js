@@ -22,19 +22,32 @@ async function listar(usuarioId) {
   return { seguros, afores };
 }
 
-async function registrarSeguro(usuarioId, body, file) {
+async function registrarSeguro(usuarioId, body, files) {
   const beneficiarios = parseJsonField(body.beneficiarios);
   const sumaPorc = beneficiarios.reduce((acc, b) => acc + parseFloat(b.porcentaje || 0), 0);
   if (beneficiarios.length > 0 && Math.abs(sumaPorc - 100) > 0.01) {
     throw { status: 400, message: 'Los porcentajes de beneficiarios deben sumar 100%.' };
   }
   const categoriaId = await documentoModel.obtenerCategoriaId('PREVISION');
-  const archivoData = buildArchivoData(file);
+  const tituloSeguro = body.aseguradora
+    ? `Seguro — ${body.aseguradora}`
+    : 'Póliza de Seguro';
   const documentoId = await documentoModel.crearDocumento(
-    usuarioId, categoriaId, `Póliza ${body.aseguradora}`, null, archivoData
+    usuarioId, categoriaId, tituloSeguro, null, null
   );
   if (body.publicado !== undefined) {
     await documentoModel.actualizarPublicado(documentoId, usuarioId, body.publicado === 'true');
+  }
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    if (body.estado_documento === 'publicado') {
+      await documentoModel.actualizarPublicado(documentoId, usuarioId, true);
+    }
+  }
+  // Guardar todos los archivos enviados
+  for (const file of (files || [])) {
+    const archivoData = buildArchivoData(file);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
   const seguroId = await previsionModel.crearSeguro(documentoId, body);
   if (beneficiarios.length > 0) {
@@ -43,7 +56,7 @@ async function registrarSeguro(usuarioId, body, file) {
   return documentoId;
 }
 
-async function registrarAfore(usuarioId, body, file) {
+async function registrarAfore(usuarioId, body, files) {
   const { institucion_seguridad_social, nss, numero_expediente } = body;
   if ((institucion_seguridad_social === 'IMSS' || institucion_seguridad_social === 'AMBOS') && !nss) {
     throw { status: 400, message: 'El NSS es obligatorio para IMSS.' };
@@ -52,16 +65,27 @@ async function registrarAfore(usuarioId, body, file) {
     throw { status: 400, message: 'El número de expediente es obligatorio para ISSSTE.' };
   }
   const categoriaId = await documentoModel.obtenerCategoriaId('PREVISION');
-  const archivoData = buildArchivoData(file);
+  const tituloAfore = body.nombre_administradora
+    ? `AFORE ${body.nombre_administradora}`
+    : `AFORE ${body.institucion_seguridad_social || 'IMSS'}`;
   const documentoId = await documentoModel.crearDocumento(
-    usuarioId, categoriaId, `AFORE ${body.nombre_administradora}`, null, archivoData
+    usuarioId, categoriaId, tituloAfore, null, null
   );
   if (body.publicado !== undefined) {
     await documentoModel.actualizarPublicado(documentoId, usuarioId, parseBoolean(body.publicado));
   }
-
+  if (body.estado_documento) {
+    await documentoModel.actualizarEstadoDocumento(documentoId, usuarioId, body.estado_documento);
+    if (body.estado_documento === 'publicado') {
+      await documentoModel.actualizarPublicado(documentoId, usuarioId, true);
+    }
+  }
+  // Guardar todos los archivos enviados
+  for (const file of (files || [])) {
+    const archivoData = buildArchivoData(file);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
+  }
   const beneficiarios = parseJsonField(body.beneficiarios);
-  // Guardar el campo beneficiarios como JSON serializado para compatibilidad con el modelo actual
   const bodyConBenef = { ...body, beneficiarios: JSON.stringify(beneficiarios) };
   await previsionModel.crearAfore(documentoId, bodyConBenef);
   return documentoId;
@@ -90,18 +114,26 @@ async function eliminar(documentoId, usuarioId) {
 }
 
 // ─── Actualizar póliza de seguro ──────────────────────────────────────────
-async function actualizarSeguro(documentoId, usuarioId, body, file) {
+async function actualizarSeguro(documentoId, usuarioId, body, files) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
 
   const seguro = await previsionModel.obtenerSeguro(documentoId);
   if (!seguro) throw { status: 404, message: 'Póliza no encontrada.' };
 
-  // Reemplazar archivo de carátula si se sube uno nuevo
-  if (file) {
-    if (seguro.archivo_path) borrarArchivoDisco(seguro.archivo_path);
+  // Eliminar archivos marcados para borrar
+  if (body.archivos_eliminar) {
+    let ids = [];
+    try { ids = JSON.parse(body.archivos_eliminar); } catch (e) {}
+    for (const archivoId of ids) {
+      await documentoModel.eliminarArchivo(archivoId, documentoId);
+    }
+  }
+
+  // Guardar todos los nuevos archivos enviados
+  for (const file of (files || [])) {
     const archivoData = buildArchivoData(file);
-    await documentoModel.guardarArchivo(documentoId, archivoData);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
 
   await previsionModel.actualizarSeguro(seguro.id, body);
@@ -121,18 +153,26 @@ async function actualizarSeguro(documentoId, usuarioId, body, file) {
 }
 
 // ─── Actualizar AFORE ─────────────────────────────────────────────────────
-async function actualizarAfore(documentoId, usuarioId, body, file) {
+async function actualizarAfore(documentoId, usuarioId, body, files) {
   const propio = await documentoModel.verificarPropiedad(documentoId, usuarioId);
   if (!propio) throw { status: 403, message: 'Acceso no autorizado.' };
 
   const afore = await previsionModel.obtenerAfore(documentoId);
   if (!afore) throw { status: 404, message: 'AFORE no encontrado.' };
 
-  // Reemplazar estado de cuenta si se sube uno nuevo
-  if (file) {
-    if (afore.archivo_path) borrarArchivoDisco(afore.archivo_path);
+  // Eliminar archivos marcados para borrar
+  if (body.archivos_eliminar) {
+    let ids = [];
+    try { ids = JSON.parse(body.archivos_eliminar); } catch (e) {}
+    for (const archivoId of ids) {
+      await documentoModel.eliminarArchivo(archivoId, documentoId);
+    }
+  }
+
+  // Guardar todos los nuevos archivos enviados
+  for (const file of (files || [])) {
     const archivoData = buildArchivoData(file);
-    await documentoModel.guardarArchivo(documentoId, archivoData);
+    if (archivoData) await documentoModel.guardarArchivo(documentoId, archivoData);
   }
 
   const beneficiarios = parseJsonField(body.beneficiarios);

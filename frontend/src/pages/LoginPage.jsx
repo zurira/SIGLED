@@ -55,7 +55,7 @@ const LoginPage = () => {
           <p className="form-subtitle">Acceda a su legado digital de forma segura.</p>
         </div>
 
-        <form onSubmit={handleLoginSubmit}>
+        <form onSubmit={handleLoginSubmit} noValidate>
           <div className="form-group">
             <label className="form-label" htmlFor="login-email">Correo electrónico</label>
             <div className="input-wrapper">
@@ -67,7 +67,6 @@ const LoginPage = () => {
                 placeholder="nombre@ejemplo.com"
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                required
                 disabled={cargando}
               />
             </div>
@@ -93,7 +92,6 @@ const LoginPage = () => {
                 placeholder="••••••••"
                 value={contrasena}
                 onChange={(e) => setContrasena(e.target.value)}
-                required
                 disabled={cargando}
               />
               <button
@@ -117,15 +115,24 @@ const LoginPage = () => {
           </button>
         </form>
 
-        <p className="form-footer-text">
-          ¿No tienes una cuenta?{' '}
-          <span 
-            style={{ color: 'var(--brand-blue)', fontWeight: '600', cursor: 'pointer' }}
-            onClick={() => navigate('/registro')}
+
+
+        <div style={{
+          marginTop: '24px',
+          paddingTop: '20px',
+          borderTop: '1px solid #f1f5f9',
+          textAlign: 'center',
+        }}>
+          <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '0 0 6px 0' }}>
+            ¿Necesitas reportar el fallecimiento de un titular?
+          </p>
+          <span
+            style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={() => navigate('/solicitar-liberacion')}
           >
-            Regístrate
+            Solicitar liberación de legado
           </span>
-        </p>
+        </div>
       </div>
     </AuthLayout>
   );

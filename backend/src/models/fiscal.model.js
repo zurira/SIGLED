@@ -15,10 +15,10 @@ async function crearFiscal(documentoId, datos) {
        obligaciones_fiscales, cfdis_recurrentes, documento_constitucion_id
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      documentoId, tipo_persona,
-      encriptar(rfc), encriptar(contrasena_ciec),
-      direccion_fiscal, encriptar(efirma_llave),
-      efirma_expira, obligaciones_fiscales || null,
+      documentoId, tipo_persona || 'FISICA',
+      encriptar(rfc || ''), encriptar(contrasena_ciec || ''),
+      direccion_fiscal || null, encriptar(efirma_llave || ''),
+      efirma_expira || null, obligaciones_fiscales || null,
       cfdis_recurrentes || null, documento_constitucion_id || null,
     ]
   );
@@ -53,8 +53,8 @@ async function actualizarFiscal(fiscalId, datos) {
        obligaciones_fiscales = ?, cfdis_recurrentes = ?
      WHERE id = ?`,
     [
-      encriptar(contrasena_ciec), direccion_fiscal,
-      encriptar(efirma_llave), efirma_expira,
+      encriptar(contrasena_ciec || ''), direccion_fiscal || null,
+      encriptar(efirma_llave || ''), efirma_expira || null,
       obligaciones_fiscales || null, cfdis_recurrentes || null,
       fiscalId,
     ]
@@ -63,7 +63,7 @@ async function actualizarFiscal(fiscalId, datos) {
 
 async function listarFiscales(usuarioId) {
   const [rows] = await pool.execute(
-    `SELECT d.id AS documento_id, d.titulo, d.publicado, d.creado_en,
+    `SELECT d.id AS documento_id, d.titulo, d.publicado, d.estado_documento, d.creado_en,
             f.id, f.tipo_persona, f.rfc_cifrado, f.efirma_expira,
             f.direccion_fiscal, f.obligaciones_fiscales, f.cfdis_recurrentes
      FROM fiscal f
@@ -75,9 +75,7 @@ async function listarFiscales(usuarioId) {
   return rows.map((f) => ({ ...f, rfc: desencriptar(f.rfc_cifrado) }));
 }
 
-/**
- * Verificar si el RFC ya está registrado para el usuario.
- */
+
 async function rfcExiste(rfc, usuarioId) {
   const [rows] = await pool.execute(
     `SELECT f.id, f.rfc_cifrado FROM fiscal f

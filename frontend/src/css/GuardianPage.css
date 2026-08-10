@@ -1,0 +1,270 @@
+/* ==========================================================
+   GUARDIAN PAGE — Panel de votación
+   ========================================================== */
+
+.grd-layout {
+  display: flex;
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
+}
+
+.grd-layout--centrado {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+/* ── Panel izquierdo ── */
+.grd-panel-izq {
+  flex: 0 0 40%;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 48px;
+}
+
+.grd-panel-titulo {
+  font-size: 3rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+  margin: 0 0 20px 0;
+}
+
+.grd-panel-sub {
+  font-size: 0.95rem;
+  color: #94a3b8;
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* ── Panel derecho ── */
+.grd-panel-der {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 40px;
+  background: #ffffff;
+  overflow-y: auto;
+}
+
+.grd-form-wrapper {
+  width: 100%;
+  max-width: 520px;
+}
+
+.grd-brand {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 16px 0;
+}
+
+.grd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #0052cc;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+.grd-titulo {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+  margin: 0 0 10px 0;
+}
+
+.grd-subtitulo {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin: 0 0 20px 0;
+  line-height: 1.5;
+}
+
+.grd-instruccion {
+  font-size: 0.85rem;
+  color: #475569;
+  margin: 0 0 20px 0;
+  line-height: 1.5;
+}
+
+/* ── Alertas ── */
+.grd-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 16px;
+  line-height: 1.4;
+}
+
+.grd-alerta--rojo    { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.grd-alerta--amarillo { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+
+/* ── Botones de voto ── */
+.grd-votos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.grd-voto-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 12px;
+  border-radius: 10px;
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.grd-voto-btn:hover { border-color: #0052cc; }
+
+.grd-voto-titulo {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.grd-voto-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+/* Confirmar activo — azul */
+.grd-voto-btn--confirmar.grd-voto-btn--activo {
+  border-color: #0052cc;
+  background: #eff6ff;
+  color: #0052cc;
+}
+.grd-voto-btn--confirmar.grd-voto-btn--activo .grd-voto-titulo { color: #0052cc; }
+.grd-voto-btn--confirmar svg { color: #10b981; }
+.grd-voto-btn--confirmar.grd-voto-btn--activo svg { color: #0052cc; }
+
+/* Rechazar activo — rojo */
+.grd-voto-btn--rechazar.grd-voto-btn--activo {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+.grd-voto-btn--rechazar.grd-voto-btn--activo .grd-voto-titulo { color: #ef4444; }
+.grd-voto-btn--rechazar svg { color: #ef4444; }
+
+/* ── Campos ── */
+.grd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.grd-label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.grd-dropzone {
+  border: 2px dashed #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #64748b;
+  background: #f8fafc;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.grd-dropzone:hover       { border-color: #0052cc; background: #eff6ff; }
+.grd-dropzone--cargado    { border-color: #10b981; background: #f0fdf4; color: #065f46; }
+.grd-dropzone-icono       { color: #94a3b8; }
+
+.grd-textarea {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #1e293b;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.grd-textarea:focus { border-color: #0052cc; }
+
+/* ── Botón ── */
+.grd-btn-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #0052cc;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.grd-btn-submit:hover:not(:disabled) { background: #0041a3; }
+.grd-btn-submit:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+/* ── Confirmación ── */
+.grd-confirmacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 60px 20px;
+  max-width: 480px;
+  margin: auto;
+}
+
+.grd-confirmacion-icono  { color: #10b981; }
+.grd-confirmacion-titulo { font-size: 1.4rem; font-weight: 700; color: #0f172a; margin: 0; }
+.grd-confirmacion-texto  { font-size: 0.9rem; color: #475569; line-height: 1.6; margin: 0; }
+
+.grd-spin { animation: grd-rotation 0.8s linear infinite; }
+@keyframes grd-rotation {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .grd-panel-izq { display: none; }
+  .grd-panel-der { padding: 32px 20px; }
+  .grd-votos     { grid-template-columns: 1fr; }
+}

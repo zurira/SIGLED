@@ -9,7 +9,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(15, 23, 42, 0.3); /* Capa oscura y sutil */
+  background-color: rgba(15, 23, 42, 0.3);
+  /* Capa oscura y sutil */
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -113,7 +114,8 @@
 
 /* Dropzone limpia e interactiva */
 .dropzone-area {
-  border: 2px solid #0052cc; /* Borde sólido azul como la captura */
+  border: 2px solid #0052cc;
+  /* Borde sólido azul como la captura */
   background-color: #ffffff;
   border-radius: 8px;
   padding: 40px 20px;
@@ -171,7 +173,8 @@
   flex: 0.8;
   border-left: 1px solid #e2e8f0;
   padding: 32px;
-  background-color: #f8fafc; /* Fondo grisáceo muy claro */
+  background-color: #f8fafc;
+  /* Fondo grisáceo muy claro */
   display: flex;
   flex-direction: column;
   gap: 32px;
@@ -316,7 +319,8 @@
 .document-item-actions {
   display: flex;
   gap: 6px;
-  flex-direction: row-reverse; /* Alinea bote de basura e icono de visualización igual que la captura */
+  flex-direction: row-reverse;
+  /* Alinea bote de basura e icono de visualización igual que la captura */
   flex-shrink: 0;
 }
 
@@ -341,6 +345,7 @@
 .modal-footer {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   justify-content: space-between;
   gap: 14px;
   padding: 24px 32px;
@@ -352,7 +357,8 @@
   padding: 12px 20px;
   border-radius: 6px;
   border: 1px solid #e2e8f0;
-  background-color: #e2e8f0; /* Color grisáceo del botón secundario */
+  background-color: #e2e8f0;
+  /* Color grisáceo del botón secundario */
   cursor: pointer;
   color: #334155;
   font-weight: 600;
@@ -368,7 +374,8 @@
   padding: 12px 20px;
   border-radius: 6px;
   border: none;
-  background-color: #0052cc; /* Azul exacto de publicación */
+  background-color: #0052cc;
+  /* Azul exacto de publicación */
   color: #ffffff;
   cursor: pointer;
   font-weight: 600;
@@ -382,7 +389,7 @@
 }
 
 /* Contenedor de botones alineado a la derecha */
-.modal-footer > div {
+.modal-footer>div {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
@@ -393,14 +400,9 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-height: 600px;
-  overflow-y: auto;
   padding-right: 10px;
   width: 100%;
   min-width: 0;
-  /* Scrollbar sutil */
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
 }
 
 .ident-edit-form-scroll::-webkit-scrollbar {
@@ -420,6 +422,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .ident-edit-label {
@@ -447,14 +450,15 @@
 .ident-files-box {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 14px;
+  padding: 20px;
   background-color: #f8fafc;
   width: 100%;
   box-sizing: border-box;
-  min-height: 64px;
+  min-height: 120px;
+  flex-shrink: 0;
 }
 
 .ident-file-row {
@@ -766,4 +770,44 @@
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
+}
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .modal-container {
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  .modal-header {
+    padding: 16px;
+  }
+
+  .modal-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .modal-left-panel {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+    border-right: none;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .modal-right-panel {
+    flex: none;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .modal-footer {
+    padding: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 }

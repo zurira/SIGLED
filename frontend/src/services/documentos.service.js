@@ -216,6 +216,11 @@ export const getTestamentos = async () => {
   return res.data;
 };
 
+export const getTestamentoDetail = async (documentoId) => {
+  const res = await api.get(`/documentos/testamento/${documentoId}`);
+  return res.data;
+};
+
 export const addTestamento = async (formData) => {
   const res = await api.post('/documentos/testamento', formData, multipartConfig);
   return res.data;

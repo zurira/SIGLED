@@ -47,3 +47,24 @@
   height: 100%;
   border: none;
 }
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+@media (max-width: 768px) {
+  .file-preview-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .file-preview-container {
+    max-width: 100%;
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}

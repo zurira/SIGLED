@@ -6,7 +6,7 @@ import FormContactoModal from '../components/contactos/FormContactoModal';
 import DetalleContactoModal from '../components/contactos/DetalleContactoModal';
 import Sidebar from '../components/navigation/Sidebar';
 import NotificacionesBell from '../components/common/NotificacionesBell';
-import { Search, Edit2, Trash2, RefreshCw, Eye, User, KeySquare } from 'lucide-react';
+import { Search, Edit2, Trash2, RefreshCw, Eye, User, KeySquare, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import '../css/contactos.css';
 
@@ -21,6 +21,7 @@ const ContactoPage = () => {
   const [isFormOpen,           setIsFormOpen]           = useState(false);
   const [isDetailOpen,         setIsDetailOpen]         = useState(false);
   const [contactoSeleccionado, setContactoSeleccionado] = useState(null);
+  const [sidebarOpen,          setSidebarOpen]          = useState(false);
 
   const obtenerContactos = async () => {
     try {
@@ -71,11 +72,16 @@ const ContactoPage = () => {
 
   return (
     <div className="documentos-container">
-      <Sidebar onLogout={handleLogout} />
+      <Sidebar onLogout={handleLogout} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="documentos-main-content">
         <header className="doc-header">
-          <h1>Contactos</h1>
+          <div className="header-left">
+            <button className="hamburger-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú">
+              <Menu size={22} />
+            </button>
+            <h1>Contactos</h1>
+          </div>
           <div className="header-actions">
             <NotificacionesBell />
             <div

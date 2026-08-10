@@ -4,12 +4,19 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useNotificaciones } from '../context/NotificacionesContext';
 import { getPerfil } from '../services/perfil.service';
+import { getLiberacionEstado } from '../services/liberacion.service';
+import contactoService from '../services/contactos.services';
+import {
+  getIdentidad, getFinanzas, getBienes, getFiscales,
+  getInformativos, getPrevision, getTestamentos,
+} from '../services/documentos.service';
+import RecuerdosService from '../services/recuerdos.service';
 import Sidebar from '../components/navigation/Sidebar';
 import NotificacionesBell from '../components/common/NotificacionesBell';
 import {
   User, CheckCircle2, Smile, FileStack,
   ShieldCheck, ListTodo, AlertTriangle, RefreshCw,
-  Clock, AlertCircle,
+  Clock, AlertCircle, Shield, ShieldOff, Users, Menu,
 } from 'lucide-react';
 import '../css/DashboardPage.css';
 
@@ -38,6 +45,32 @@ const ProgressCircle = ({ percentage }) => {
 const TIPOS_CRITICOS = ['ERROR_ARCHIVO', 'ACCESO_FALLIDO', 'LIBERACION', 'EVENTO_SISTEMA'];
 const TIPOS_VENCIMIENTO = ['CICLO_VIDA_VENCIMIENTO'];
 
+// Limpia nombres de archivo crudos en mensajes de notificación viejos
+function limpiarMensajeNotif(mensaje) {
+  if (!mensaje) return '';
+  return mensaje.replace(/"([^"]+\.(pdf|jpg|jpeg|png|docx|xml|key|cer))"(\s)/gi, (match, filename, ext, space) => {
+    const t = filename.toLowerCase();
+    let nombre = 'Documento';
+    if (t.includes('ine') || t.includes('credencial')) nombre = 'Identificación Oficial (INE)';
+    else if (t.includes('pasaporte')) nombre = 'Pasaporte';
+    else if (t.includes('curp'))      nombre = 'CURP';
+    else if (t.includes('acta'))      nombre = 'Acta de Nacimiento';
+    else if (t.includes('cedula') || t.includes('cédula')) nombre = 'Cédula Profesional';
+    else if (t.includes('efirma') || t.includes('e.firma')) nombre = 'e.firma';
+    else if (t.includes('fiscal') || t.includes('rfc')) nombre = 'Perfil Fiscal';
+    else nombre = filename.replace(/\.(pdf|jpg|jpeg|png|docx|xml|key|cer)$/i, '').trim();
+    return `${nombre}${space}`;
+  });
+}
+
+// ── Helper: normaliza arrays de respuesta ──
+const toArray = (res, keys = []) => {
+  if (!res) return [];
+  if (Array.isArray(res)) return res;
+  for (const k of keys) if (Array.isArray(res[k])) return res[k];
+  return [];
+};
+
 const DashboardPage = () => {
   const { usuario, logoutUser } = useAuth() || {};
   const { showToast }           = useToast();
@@ -47,6 +80,10 @@ const DashboardPage = () => {
   const [perfilData,        setPerfilData]        = useState(null);
   const [porcentajePerfil,  setPorcentajePerfil]  = useState(0);
   const [loading,           setLoading]           = useState(true);
+  const [sidebarOpen,       setSidebarOpen]       = useState(false);
+  const [liberacion,        setLiberacion]        = useState(null);
+  const [stats,             setStats]             = useState({ total: 0, completados: 0, pendientes: 0, riesgo: 0 });
+  const [sinContactos,      setSinContactos]      = useState(false);
 
   useEffect(() => {
     const fetchPerfil = async () => {
@@ -63,7 +100,75 @@ const DashboardPage = () => {
         setLoading(false);
       }
     };
+    const fetchLiberacion = async () => {
+      try {
+        const data = await getLiberacionEstado();
+        if (data?.activo !== false) setLiberacion(data);
+      } catch { /* silencioso */ }
+    };
+
+    const fetchContactos = async () => {
+      try {
+        const lista = await contactoService.listar();
+        setSinContactos(Array.isArray(lista) ? lista.length === 0 : true);
+      } catch { /* silencioso — no interrumpir el dashboard */ }
+    };
+
+    const fetchStats = async () => {
+      try {
+        const hoy = new Date();
+        const [idRes, finRes, bieRes, fisRes, infRes, preRes, tesRes, recRes] = await Promise.allSettled([
+          getIdentidad(), getFinanzas(), getBienes(), getFiscales(),
+          getInformativos(), getPrevision(), getTestamentos(),
+          RecuerdosService.listar(),
+        ]);
+
+        const identidad  = toArray(idRes.value,  ['documentos']);
+        const finanzas   = toArray(finRes.value,  ['documentos']);
+        const bienes     = [
+          ...toArray(bieRes.value?.inmuebles || bieRes.value, []),
+          ...toArray(bieRes.value?.muebles, []),
+        ];
+        const fiscales   = toArray(fisRes.value,  ['fiscales']);
+        const info       = toArray(infRes.value,  ['informativos']);
+        const prevision  = [
+          ...toArray(preRes.value?.seguros, []),
+          ...toArray(preRes.value?.afores,  []),
+        ];
+        const testamentos = toArray(tesRes.value, ['testamentos']);
+        const recuerdos  = toArray(
+          recRes.value?.data ?? recRes.value, []
+        );
+
+        const docItems = [...identidad, ...finanzas, ...bienes, ...fiscales, ...info, ...prevision, ...testamentos];
+        const allItems = [...docItems, ...recuerdos];
+
+        const isPublicado = (item) => {
+          const est = item.estado_documento || item.estado || '';
+          return est === 'publicado' || item.publicado === true || item.publicado === 1;
+        };
+        const isBorrador = (item) => !isPublicado(item);
+        const isVencido  = (item) => {
+          const fv = item.fecha_vencimiento || item.efirma_expira || item.vigencia;
+          if (!fv) return false;
+          return new Date(fv) < hoy;
+        };
+
+        setStats({
+          total:       allItems.length,
+          completados: docItems.filter(isPublicado).length + recuerdos.filter(r => r.estado === 'publicado').length,
+          pendientes:  docItems.filter(isBorrador).length  + recuerdos.filter(r => r.estado !== 'publicado').length,
+          riesgo:      docItems.filter(isVencido).length,
+        });
+      } catch (err) {
+        console.error('Error al cargar estadísticas:', err);
+      }
+    };
+
     fetchPerfil();
+    fetchLiberacion();
+    fetchContactos();
+    fetchStats();
   }, []);
 
   const handleLogout = async () => {
@@ -81,7 +186,7 @@ const DashboardPage = () => {
     { nombre: 'Nacionalidad',         completo: !!perfilData?.nacionalidad },
     { nombre: 'Estado civil',         completo: !!perfilData?.estado_civil },
     { nombre: 'Domicilio',            completo: !!perfilData?.direccion },
-    { nombre: 'Nombre de los padres', completo: !!perfilData?.nombre_padres },
+    { nombre: 'Nombre de los padres', completo: !!(perfilData?.nombre_madre || perfilData?.nombre_padre || perfilData?.nombre_padres) },
   ];
 
   const porcentaje = porcentajePerfil ||
@@ -99,11 +204,16 @@ const DashboardPage = () => {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar onLogout={handleLogout} />
+      <Sidebar onLogout={handleLogout} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="dashboard-main">
         <header className="dashboard-topbar">
-          <h1 className="topbar-title">Dashboard</h1>
+          <div className="header-left">
+            <button className="hamburger-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú">
+              <Menu size={22} />
+            </button>
+            <h1 className="topbar-title">Dashboard</h1>
+          </div>
           <div className="topbar-actions">
             <NotificacionesBell />
             <div className="topbar-avatar"
@@ -117,6 +227,53 @@ const DashboardPage = () => {
 
         <div className="dashboard-body">
 
+          {/* ── Banner: sin contactos — la liberación no podrá ejecutarse ── */}
+          {sinContactos && !loading && (
+            <div
+              className="dash-alerta dash-alerta--vencimiento fade-in"
+              role="alert"
+              onClick={() => navigate('/contactos')}
+              style={{ cursor: 'pointer' }}
+            >
+              <Users size={16} className="dash-alerta-icono" />
+              <div className="dash-alerta-texto">
+                <strong>Sin contactos de confianza registrados</strong>
+                <span>
+                  Necesitas al menos un contacto para que el Evento de Liberación pueda ejecutarse.
+                  Haz clic aquí para agregar tus contactos.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* ── Banner proceso de liberación activo ── */}
+          {liberacion?.solicitud && (
+            <div className="dash-alerta dash-alerta--liberacion fade-in" role="alert">
+              <Shield size={16} className="dash-alerta-icono" />
+              <div className="dash-alerta-texto">
+                <strong>
+                  {liberacion.solicitud.estado === 'LIBERADO_EN_CURSO'
+                    ? 'Proceso de liberación en curso'
+                    : 'Solicitud de liberación activa'}
+                </strong>
+                <span>
+                  {liberacion.solicitud.estado === 'VOTACION_EN_CURSO' && (() => {
+                    const totalGuardianes = liberacion.guardianes?.length ?? 0;
+                    const confirmados     = liberacion.solicitud.votos_confirmacion ?? 0;
+                    const consensoMin     = totalGuardianes <= 3 ? totalGuardianes : 3;
+                    return `${confirmados}/${consensoMin} guardianes han confirmado.`;
+                  })()}
+                  {liberacion.solicitud.estado === 'LIBERADO_EN_CURSO' &&
+                    'Tu legado está siendo liberado. Tienes 30 días para cancelar. Revisa tus notificaciones.'}
+                  {liberacion.solicitud.estado === 'DISCREPANCIA_DETECTADA' &&
+                    'Se detectó una discrepancia en el acta. Los guardianes están revisando.'}
+                  {liberacion.solicitud.estado === 'PENDIENTE_GUARDIANES' &&
+                    'Esperando respuesta de los guardianes.'}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* ── Banners de alertas críticas ── */}
           {criticas.length > 0 && (
             <div className="dash-alertas fade-in">
@@ -126,7 +283,7 @@ const DashboardPage = () => {
                   <AlertCircle size={16} className="dash-alerta-icono" />
                   <div className="dash-alerta-texto">
                     <strong>{n.titulo}</strong>
-                    <span>{n.mensaje}</span>
+                    <span>{limpiarMensajeNotif(n.mensaje)}</span>
                   </div>
                 </div>
               ))}
@@ -142,7 +299,7 @@ const DashboardPage = () => {
                   <Clock size={16} className="dash-alerta-icono" />
                   <div className="dash-alerta-texto">
                     <strong>{n.titulo}</strong>
-                    <span>{n.mensaje}</span>
+                    <span>{limpiarMensajeNotif(n.mensaje)}</span>
                   </div>
                 </div>
               ))}
@@ -159,44 +316,46 @@ const DashboardPage = () => {
           <div className="dashboard-grid fade-in">
 
             <div className="stats-grid">
-              <div className="stat-card" onClick={() => navigate('/documentos')}>
+              <div className="stat-card" onClick={() => navigate('/documentos')} style={{ cursor: 'pointer' }}>
                 <div className="stat-header">
                   <span className="stat-header-icon"><FileStack size={16} /></span>
                   <span className="stat-header-label">Total</span>
                 </div>
-                <span className="stat-value">24</span>
-                <span className="stat-description">Documentos totales</span>
+                <span className="stat-value">{String(stats.total).padStart(2, '0')}</span>
+                <span className="stat-description">Registros totales</span>
               </div>
 
-              <div className="stat-card">
+              <div className="stat-card" onClick={() => navigate('/documentos')} style={{ cursor: 'pointer' }}>
                 <div className="stat-header">
                   <span className="stat-header-icon" style={{ color:'#16a34a' }}>
                     <ShieldCheck size={16} />
                   </span>
-                  <span className="stat-header-label green">75% Completo</span>
+                  <span className="stat-header-label green">
+                    {stats.total > 0 ? Math.round((stats.completados / stats.total) * 100) : 0}% Completo
+                  </span>
                 </div>
-                <span className="stat-value green">18</span>
-                <span className="stat-description">Verificados con éxito</span>
+                <span className="stat-value green">{String(stats.completados).padStart(2, '0')}</span>
+                <span className="stat-description">Publicados con éxito</span>
               </div>
 
-              <div className="stat-card">
+              <div className="stat-card" onClick={() => navigate('/documentos')} style={{ cursor: 'pointer' }}>
                 <div className="stat-header">
                   <span className="stat-header-icon"><ListTodo size={16} /></span>
                   <span className="stat-header-label">Pendientes</span>
                 </div>
-                <span className="stat-value">04</span>
+                <span className="stat-value">{String(stats.pendientes).padStart(2, '0')}</span>
                 <span className="stat-description">Borradores en curso</span>
               </div>
 
-              <div className="stat-card">
+              <div className="stat-card" onClick={() => navigate('/notificaciones')} style={{ cursor: 'pointer' }}>
                 <div className="stat-header">
                   <span className="stat-header-icon" style={{ color:'#ef4444' }}>
                     <AlertTriangle size={16} />
                   </span>
                   <span className="stat-header-label red">Atención</span>
                 </div>
-                <span className="stat-value red">02</span>
-                <span className="stat-description">Requieren corrección o actualización</span>
+                <span className="stat-value red">{String(stats.riesgo).padStart(2, '0')}</span>
+                <span className="stat-description">Requieren actualización</span>
               </div>
             </div>
 

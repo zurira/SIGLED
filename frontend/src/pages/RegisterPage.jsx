@@ -100,6 +100,7 @@ const RegisterPage = () => {
                 onChange={(e) => setFechaNacimiento(e.target.value)}
                 required
                 disabled={cargando}
+                max={new Date().toISOString().split('T')[0]}
               />
             </div>
           </div>
