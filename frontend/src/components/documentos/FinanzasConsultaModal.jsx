@@ -104,6 +104,7 @@ const FinanzasConsultaModal = ({
   onClose,
   cuentaDetalle = null, // Contiene { finanza, beneficiarios, inversiones, archivos }
   onPreviewCustom,
+  onDownloadFile,       // Opcional: si no se pasa, usa downloadFile de fileUtils
 }) => {
   const [showMovil, setShowMovil] = useState(false);
   const [showPC, setShowPC] = useState(false);
@@ -122,20 +123,22 @@ const FinanzasConsultaModal = ({
   if (!isOpen || !cuentaDetalle) return null;
 
   const { finanza, beneficiarios = [], inversiones = [], archivos = [] } = cuentaDetalle;
+  // mostrarDescarga: true siempre para el titular (onDownloadFile no se pasa),
+  // false para invitado sin permiso (se pasa null), true para invitado con permiso (se pasa función)
+  const mostrarDescarga = onDownloadFile !== undefined ? !!onDownloadFile : true;
 
-  const handlePreviewFile = async (e, f) => {
+  const handlePreviewFile = (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    try {
-      const blobUrl = await fetchFileBlob(f.ruta_almacenamiento);
-      onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: blobUrl });
-    } catch (err) {
-      alert('No se pudo cargar la vista previa: ' + err.message);
-    }
+    onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: f.ruta_almacenamiento });
   };
 
   const handleDownloadFile = (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    downloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
+    if (onDownloadFile) {
+      onDownloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
+    } else {
+      downloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
+    }
   };
 
   return (
@@ -311,14 +314,16 @@ const FinanzasConsultaModal = ({
                       </span>
                     </div>
                     <div className="fin-c-file-actions">
-                      <button type="button" className="fin-c-btn-action fin-c-btn-action--view"
-                        title="Vista Previa" onClick={e => handlePreviewFile(e, f)}>
+                      <button type="button" onClick={e => handlePreviewFile(e, f)}
+                        className="fin-c-btn-action fin-c-btn-action--view" title="Vista Previa">
                         <Eye size={15} />
                       </button>
-                      <button type="button" onClick={e => handleDownloadFile(e, f)}
-                        className="fin-c-btn-action" title="Descargar">
-                        <Download size={15} />
-                      </button>
+                      {mostrarDescarga && (
+                        <button type="button" onClick={e => handleDownloadFile(e, f)}
+                          className="fin-c-btn-action" title="Descargar">
+                          <Download size={15} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

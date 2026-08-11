@@ -34,7 +34,18 @@ export const getLiberacionEstado = async () => {
 };
 
 // Obtener token de cancelación activo (para botón en notificaciones)
+// Devuelve { token, sinProceso, error } según el caso
 export const getTokenCancelacion = async () => {
   const res = await api.get('/liberacion/token-cancelacion');
-  return res.data.token;
+  return res.data;
+};
+
+// ─── Legado (sesión de invitado) ──────────────────────────────────────────
+
+// Obtener el detalle completo de un documento en la sesión de legado
+export const getLegadoDetalleDocumento = async (token, docId, sessionToken) => {
+  const res = await api.get(`/legado/${token}/documentos/${docId}/detalle`, {
+    headers: { 'X-Session-Token': sessionToken },
+  });
+  return res.data;
 };

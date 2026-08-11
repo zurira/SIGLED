@@ -1,7 +1,7 @@
 // ============================================================
 // NotificacionesContext
-// - Carga contador inicial desde REST
-// - Abre WebSocket autenticado para actualizaciones en tiempo real
+// - Modo polling: consulta REST cada 30 s (compatible con hosting compartido)
+// - Si VITE_WS_URL está definido, usa WebSocket en su lugar (VPS/Node.js App)
 // - Expone { notificaciones, noLeidas, cargar, marcarLeida, marcarTodas }
 // ============================================================
 import React, {
@@ -19,15 +19,17 @@ import {
 
 const NotificacionesContext = createContext(null);
 
-const WS_BASE = import.meta.env.VITE_WS_URL || 'ws://localhost:4000/ws';
-const RECONECTAR_MS = 5000;
+const WS_BASE      = import.meta.env.VITE_WS_URL;   // undefined en hosting compartido
+const POLL_MS      = 30_000;                          // 30 segundos
+const RECONECTAR_MS = 5_000;
 
 export const NotificacionesProvider = ({ children }) => {
   const { autenticado }        = useAuth() || {};
   const [notificaciones, setNotificaciones] = useState([]);
   const [noLeidas, setNoLeidas]             = useState(0);
-  const wsRef   = useRef(null);
-  const timerRef = useRef(null);
+
+  const wsRef    = useRef(null);
+  const timerRef = useRef(null); // reconexión WS o intervalo polling
 
   // ── Cargar lista completa desde REST ──────────────────────
   const cargar = useCallback(async () => {
@@ -41,16 +43,13 @@ export const NotificacionesProvider = ({ children }) => {
     }
   }, [autenticado]);
 
-  // ── Conectar WebSocket ────────────────────────────────────
+  // ── Modo WebSocket (solo si VITE_WS_URL está definido) ────
   const conectarWs = useCallback(() => {
     const token = localStorage.getItem('token');
     if (!token || !autenticado) return;
-
-    // Evitar conexiones duplicadas
     if (wsRef.current && wsRef.current.readyState < 2) return;
 
-    const url = `${WS_BASE}?token=${token}`;
-    const ws  = new WebSocket(url);
+    const ws = new WebSocket(`${WS_BASE}?token=${token}`);
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -61,22 +60,17 @@ export const NotificacionesProvider = ({ children }) => {
     ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
-
         if (msg.tipo === 'NUEVA_NOTIFICACION') {
-          // Prepend en la lista
           setNotificaciones(prev => [msg.notificacion, ...prev]);
           setNoLeidas(prev => prev + 1);
         }
-
         if (msg.tipo === 'CONTADOR_NOTIFICACIONES') {
           setNoLeidas(msg.total ?? 0);
         }
       } catch { /* mensaje no JSON */ }
     };
 
-    ws.onerror = () => {
-      console.warn('[WS] Error de conexión — reintentando en 5s');
-    };
+    ws.onerror = () => console.warn('[WS] Error — reintentando en 5s');
 
     ws.onclose = () => {
       console.log('[WS] Desconectado');
@@ -86,17 +80,33 @@ export const NotificacionesProvider = ({ children }) => {
     };
   }, [autenticado]);
 
-  // ── Efectos de ciclo de vida ──────────────────────────────
+  // ── Modo Polling (hosting compartido, sin WebSocket) ──────
+  const iniciarPolling = useCallback(() => {
+    cargar(); // carga inmediata
+    timerRef.current = setInterval(cargar, POLL_MS);
+  }, [cargar]);
+
+  // ── Ciclo de vida ─────────────────────────────────────────
   useEffect(() => {
-    if (autenticado) {
+    if (!autenticado) return;
+
+    if (WS_BASE) {
+      // Entorno con WebSocket disponible (VPS / Node.js App)
       cargar();
       conectarWs();
+    } else {
+      // Hosting compartido — polling HTTP
+      iniciarPolling();
     }
+
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (wsRef.current)    wsRef.current.close();
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        clearInterval(timerRef.current);
+      }
+      if (wsRef.current) wsRef.current.close();
     };
-  }, [autenticado, cargar, conectarWs]);
+  }, [autenticado, cargar, conectarWs, iniciarPolling]);
 
   // ── Acciones expuestas ────────────────────────────────────
   const marcarLeida = async (id) => {

@@ -21,23 +21,19 @@ const TIPOS_DOC = [
 const getTipoLabel = (id) => TIPOS_DOC.find(t => t.id === Number(id))?.label || 'Documento';
 
 /* ─── Tarjeta de archivo individual ─── */
-const FileCard = ({ doc, onPreviewCustom }) => {
-  const path = doc.archivo_path || doc.ruta_almacenamiento;
+const FileCard = ({ doc, onPreviewCustom, onDownloadFile, mostrarDescarga = true }) => {
+  const ruta = doc.archivo_path || doc.ruta_almacenamiento;
 
-  const handlePreview = async () => {
-    try {
-      const blobUrl = await fetchFileBlob(path);
-      onPreviewCustom({
-        nombre_archivo: doc.nombre_archivo || doc.titulo,
-        url: blobUrl,
-      });
-    } catch (err) {
-      alert('No se pudo cargar la vista previa: ' + err.message);
-    }
+  const handlePreview = () => {
+    onPreviewCustom({ nombre_archivo: doc.nombre_archivo || doc.titulo, url: ruta });
   };
 
   const handleDownload = () => {
-    downloadFile(path, doc.nombre_archivo || doc.titulo || 'descarga');
+    if (onDownloadFile) {
+      onDownloadFile(ruta, doc.nombre_archivo || doc.titulo || 'descarga');
+    } else {
+      downloadFile(ruta, doc.nombre_archivo || doc.titulo || 'descarga');
+    }
   };
 
   return (
@@ -51,20 +47,23 @@ const FileCard = ({ doc, onPreviewCustom }) => {
         <button type="button" className="btn-consulta-ver" onClick={handlePreview} title="Vista previa">
           <Eye size={16} />
         </button>
-        <button type="button" className="btn-consulta-ver" onClick={handleDownload} title="Descargar">
-          <Download size={16} />
-        </button>
+        {mostrarDescarga && (
+          <button type="button" className="btn-consulta-ver" onClick={handleDownload} title="Descargar">
+            <Download size={16} />
+          </button>
+        )}
       </div>
     </div>
   );
 };
 
 /* ─── Componente principal ─── */
-const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], expedienteTitulo, nombrePadre, nombreMadre, onPreviewCustom }) => {
+const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], expedienteTitulo, nombrePadre, nombreMadre, onPreviewCustom, onDownloadFile }) => {
   if (!isOpen) return null;
 
   const padreNombre = nombrePadre || 'No registrado';
   const madreNombre = nombreMadre || 'No registrado';
+  const mostrarDescarga = onDownloadFile !== undefined ? !!onDownloadFile : true;
 
   /* ─── Agrupación de documentos por tipo ─── */
   const curpTexto = documentos.find(d => d.curp_texto)?.curp_texto || '';
@@ -106,7 +105,7 @@ const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], expedienteTi
                   <div className="consulta-item-section">
                     <span className="consulta-item-label">Acta de nacimiento</span>
                     {docsByType[1].map(doc => (
-                      <FileCard key={doc.id} doc={doc} onPreviewCustom={onPreviewCustom} />
+                      <FileCard key={doc.id} doc={doc} onPreviewCustom={onPreviewCustom} onDownloadFile={onDownloadFile} mostrarDescarga={mostrarDescarga} />
                     ))}
                   </div>
                 )}
@@ -131,7 +130,7 @@ const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], expedienteTi
                       </div>
                     )}
                     {docsByType[2]?.map(doc => (
-                      <FileCard key={doc.id} doc={doc} onPreviewCustom={onPreviewCustom} />
+                      <FileCard key={doc.id} doc={doc} onPreviewCustom={onPreviewCustom} onDownloadFile={onDownloadFile} mostrarDescarga={mostrarDescarga} />
                     ))}
                   </div>
                 )}
@@ -141,7 +140,7 @@ const IdentidadConsultaModal = ({ isOpen, onClose, documentos = [], expedienteTi
                   <div className="consulta-item-section" key={tipoId}>
                     <span className="consulta-item-label">{getTipoLabel(tipoId)}</span>
                     {docsByType[tipoId].map(doc => (
-                      <FileCard key={doc.id} doc={doc} onPreviewCustom={onPreviewCustom} />
+                      <FileCard key={doc.id} doc={doc} onPreviewCustom={onPreviewCustom} onDownloadFile={onDownloadFile} mostrarDescarga={mostrarDescarga} />
                     ))}
                   </div>
                 ))}

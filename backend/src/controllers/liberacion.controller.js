@@ -65,7 +65,7 @@ async function obtenerInfoGuardian(req, res) {
     return res.json({
       nombre_guardian:          guardian.nombre_contacto,
       nombre_titular:           guardian.nombre_titular_fallecido,
-      resultado_ocr:            guardian.resultado_ocr,
+      hay_discrepancia:         guardian.resultado_ocr === 'DISCREPANCIA', // bool limpio, sin exponer estado técnico OCR
       estado_solicitud:         guardian.estado_solicitud,
       ya_voto:                  guardian.voto !== 'PENDIENTE',
       voto_emitido:             guardian.voto,
@@ -149,20 +149,42 @@ async function obtenerEstado(req, res) {
 async function obtenerTokenCancelacion(req, res) {
   try {
     const db = require('../config/db');
-    const [[row]] = await db.query(
-      `SELECT tc.token
-       FROM liberacion_tokens_cancelacion tc
-       JOIN liberacion_solicitudes ls ON ls.id = tc.solicitud_id
-       WHERE ls.titular_id = ?
-         AND ls.estado = 'LIBERADO_EN_CURSO'
-         AND tc.usado = 0
-         AND tc.expira_en > NOW()
-       ORDER BY tc.creado_en DESC LIMIT 1`,
+    const jwt = require('jsonwebtoken');
+    const liberModel = require('../models/liberacion.model');
+    const JWT_SECRET = process.env.JWT_SECRET || 'sigled_secret';
+
+    // 1. Buscar si hay una solicitud activa (no cancelada ni liberada definitivamente)
+    const [[solicitud]] = await db.query(
+      `SELECT id, estado FROM liberacion_solicitudes 
+       WHERE titular_id = ? AND estado NOT IN ('RECHAZADA', 'LEGADO_LIBERADO', 'CANCELADO_POR_TITULAR')
+       ORDER BY creado_en DESC LIMIT 1`,
       [req.usuario.id]
     );
-    if (!row) return res.status(404).json({ error: 'No hay proceso de liberación activo para cancelar.' });
-    return res.json({ token: row.token });
-  } catch (e) { return handleError(res, e); }
+
+    if (!solicitud) {
+      return res.status(200).json({ error: 'La liberación ya fue detenida o no está activa.', sinProceso: true });
+    }
+
+    // 2. Buscar si ya existe un token válido para esta solicitud
+    const [[row]] = await db.query(
+      `SELECT token FROM liberacion_tokens_cancelacion 
+       WHERE solicitud_id = ? AND usado = 0 AND expira_en > NOW()
+       ORDER BY id DESC LIMIT 1`,
+      [solicitud.id]
+    );
+
+    if (row) {
+      return res.json({ token: row.token });
+    }
+
+    // 3. Si no hay token pero la solicitud está activa, generamos uno on the fly
+    const tokenCancelacion = jwt.sign({ cancelarSolicitud: solicitud.id }, JWT_SECRET, { expiresIn: '30d' });
+    await liberModel.crearTokenCancelacion({ solicitudId: solicitud.id, token: tokenCancelacion });
+    
+    return res.json({ token: tokenCancelacion });
+  } catch (e) {
+    return handleError(res, e);
+  }
 }
 
 // ── POST /api/liberacion/reintentar/:solicitudId  (solo dev) ─────

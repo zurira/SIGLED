@@ -134,11 +134,14 @@ async function contarVotos(solicitudId) {
 // ─── liberacion_tokens_cancelacion
 
 async function crearTokenCancelacion({ solicitudId, token }) {
+  // Marcar cualquier token anterior como usado antes de crear uno nuevo
+  await db.query(
+    `UPDATE liberacion_tokens_cancelacion SET usado = 1 WHERE solicitud_id = ? AND usado = 0`,
+    [solicitudId]
+  );
   await db.query(
     `INSERT INTO liberacion_tokens_cancelacion (solicitud_id, token, expira_en)
-     VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))
-     ON DUPLICATE KEY UPDATE token = VALUES(token), usado = 0,
-       expira_en = DATE_ADD(NOW(), INTERVAL 30 DAY)`,
+     VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))`,
     [solicitudId, token]
   );
 }

@@ -427,6 +427,35 @@ async function ejecutarMigraciones() {
     } catch { /* índice ya existe */ }
     console.log('Tabla legado_sesiones verificada/creada');
 
+    // ── Tabla: liberacion_tokens_cancelacion
+    // Tokens de un solo uso para que el titular cancele la liberación.
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS liberacion_tokens_cancelacion (
+        id           INT AUTO_INCREMENT PRIMARY KEY,
+        solicitud_id INT NOT NULL,
+        token        VARCHAR(600) NOT NULL,
+        usado        TINYINT(1) NOT NULL DEFAULT 0,
+        expira_en    TIMESTAMP NOT NULL,
+        creado_en    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (solicitud_id) REFERENCES liberacion_solicitudes(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    console.log('Tabla liberacion_tokens_cancelacion verificada/creada');
+
+    // Si la tabla ya existía con token TEXT, actualizamos la columna a VARCHAR(600)
+    try {
+      await conn.execute(
+        `ALTER TABLE liberacion_tokens_cancelacion MODIFY COLUMN token VARCHAR(600) NOT NULL`
+      );
+    } catch (e) { /* ya es VARCHAR o no existe — ignorar */ }
+
+    // Agregar columna creado_en si no existe (tabla creada antes de esta migración)
+    try {
+      await conn.execute(
+        `ALTER TABLE liberacion_tokens_cancelacion ADD COLUMN creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP`
+      );
+    } catch (e) { /* ya existe — ignorar */ }
+
     console.log('Migraciones completadas correctamente.');
 
   } catch (error) {

@@ -77,6 +77,39 @@ app.use('/api/legado',         legadoRoutes);
 // No devuelve datos privados, solo conteos y estados agregados
 app.get('/api/metrics', verificarApiKey, adminCtrl.metricsExternas);
 
+// ── Endpoints de cron (API key) — para cPanel Cron Jobs ──────
+// Permite reemplazar node-cron con cron jobs nativos de cPanel en hosting compartido
+app.post('/api/cron/vencimientos', verificarApiKey, async (req, res) => {
+  try {
+    const notifModel  = require('./models/notificacion.model');
+    const notifService = require('./services/notificacion.service');
+    const docs = await notifModel.listarDocumentosProximosVencer();
+    let enviados = 0;
+    for (const doc of docs) {
+      const id = await notifService.notificarVencimiento(
+        doc.usuario_id, doc.documento_id, doc.titulo,
+        doc.fecha_vencimiento, doc.correo, doc.nombre_completo, doc.estado_documento
+      );
+      if (id) enviados++;
+    }
+    res.json({ ok: true, procesados: docs.length, enviados });
+  } catch (e) {
+    console.error('[CRON-HTTP] vencimientos:', e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/cron/liberacion', verificarApiKey, async (req, res) => {
+  try {
+    const liberacionService = require('./services/liberacion.service');
+    await liberacionService.procesarVencimientosCancelacion();
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[CRON-HTTP] liberacion:', e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── Manejador global de errores ───────────────────────────────
 app.use(manejadorErrores);
 

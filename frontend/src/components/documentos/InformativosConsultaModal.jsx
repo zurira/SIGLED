@@ -22,6 +22,7 @@ const InformativosConsultaModal = ({
   onClose,
   informativoDetalle = null,
   onPreviewCustom,
+  onDownloadFile,
 }) => {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -33,20 +34,20 @@ const InformativosConsultaModal = ({
   };
 
   const archivos = informativoDetalle.archivos || [];
+  const mostrarDescarga = onDownloadFile !== undefined ? !!onDownloadFile : true;
 
-  const handlePreviewFile = async (e, f) => {
+  const handlePreviewFile = (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    try {
-      const blobUrl = await fetchFileBlob(f.ruta_almacenamiento);
-      onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: blobUrl });
-    } catch (err) {
-      alert('No se pudo cargar la vista previa: ' + err.message);
-    }
+    onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: f.ruta_almacenamiento });
   };
 
   const handleDownloadFile = (e, archivo) => {
     e?.preventDefault(); e?.stopPropagation();
-    downloadFile(archivo.ruta_almacenamiento, archivo.nombre_archivo || 'descarga');
+    if (onDownloadFile) {
+      onDownloadFile(archivo.ruta_almacenamiento, archivo.nombre_archivo || 'descarga');
+    } else {
+      downloadFile(archivo.ruta_almacenamiento, archivo.nombre_archivo || 'descarga');
+    }
   };
 
   return (
@@ -144,10 +145,12 @@ const InformativosConsultaModal = ({
                         title="Vista Previa" onClick={e => handlePreviewFile(e, f)}>
                         <Eye size={15} />
                       </button>
-                      <button type="button" className="inf-c-btn-action"
-                        title="Descargar" onClick={() => handleDownloadFile(f)}>
-                        <Download size={15} />
-                      </button>
+                      {mostrarDescarga && (
+                        <button type="button" className="inf-c-btn-action"
+                          title="Descargar" onClick={() => handleDownloadFile(f)}>
+                          <Download size={15} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

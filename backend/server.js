@@ -14,8 +14,15 @@ const httpServer = http.createServer(app);
 wsManager.iniciar(httpServer);
 notifService.setWsManager(wsManager);
 
-// Arrancar cron jobs (vencimientos + recordatorios mensuales)
-cronJobs.iniciar();
+// Cron jobs internos: solo si no se usan cron jobs externos (cPanel)
+// Para hosting compartido, define USAR_CRON_EXTERNO=true en .env
+// y configura los endpoints /api/cron/* en cPanel Cron Jobs
+if (process.env.USAR_CRON_EXTERNO !== 'true') {
+  cronJobs.iniciar();
+  console.log('Cron jobs internos activos (node-cron)');
+} else {
+  console.log('Cron jobs externos configurados — usando endpoints HTTP /api/cron/*');
+}
 
 httpServer.listen(PORT, () => {
   console.log(`Servidor HTTP + WS corriendo en http://localhost:${PORT}`);

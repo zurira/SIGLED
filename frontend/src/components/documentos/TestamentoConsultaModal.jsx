@@ -18,27 +18,27 @@ const TIPO_LABEL = {
   OTRO:            'Otro',
 };
 
-const TestamentoConsultaModal = ({ isOpen, onClose, testamentoDetalle = null, onPreviewCustom }) => {
+const TestamentoConsultaModal = ({ isOpen, onClose, testamentoDetalle = null, onPreviewCustom, onDownloadFile }) => {
   if (!isOpen || !testamentoDetalle) return null;
 
   const t        = testamentoDetalle.testamento || testamentoDetalle;
   const herederos = testamentoDetalle.herederos || [];
   const albaceas  = testamentoDetalle.albaceas  || [];
   const archivos  = testamentoDetalle.archivos  || [];
+  const mostrarDescarga = onDownloadFile !== undefined ? !!onDownloadFile : true;
 
-  const handlePreviewFile = async (e, f) => {
+  const handlePreviewFile = (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    try {
-      const blobUrl = await fetchFileBlob(f.ruta_almacenamiento);
-      onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: blobUrl });
-    } catch (err) {
-      alert('No se pudo cargar la vista previa: ' + err.message);
-    }
+    onPreviewCustom({ nombre_archivo: f.nombre_archivo, url: f.ruta_almacenamiento });
   };
 
   const handleDownloadFile = (e, f) => {
     e?.preventDefault(); e?.stopPropagation();
-    downloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
+    if (onDownloadFile) {
+      onDownloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
+    } else {
+      downloadFile(f.ruta_almacenamiento, f.nombre_archivo || 'descarga');
+    }
   };
 
   const campo = (label, valor) => (
@@ -149,8 +149,10 @@ const TestamentoConsultaModal = ({ isOpen, onClose, testamentoDetalle = null, on
                     <div className="tes-c-file-actions">
                       <button type="button" className="tes-c-btn-action tes-c-btn-action--view"
                         onClick={e => handlePreviewFile(e, f)}><Eye size={15} /></button>
-                      <button type="button" className="tes-c-btn-action"
-                        onClick={() => handleDownloadFile(f)}><Download size={15} /></button>
+                      {mostrarDescarga && (
+                        <button type="button" className="tes-c-btn-action"
+                          onClick={() => handleDownloadFile(f)}><Download size={15} /></button>
+                      )}
                     </div>
                   </div>
                 ))}

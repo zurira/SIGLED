@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { fetchFileBlob } from '../utils/fileUtils';
 import Sidebar from '../components/navigation/Sidebar';
 import IdentidadFormModal from '../components/documentos/IdentidadFormModal';
 import IdentidadConsultaModal from '../components/documentos/IdentidadConsultaModal';
@@ -188,9 +189,25 @@ const DocumentosPage = () => {
   const [previewData, setPreviewData] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  const handleOpenInternalPreview = (fileInfo) => {
-    setPreviewData(fileInfo);
-    setIsPreviewOpen(true);
+  const handleOpenInternalPreview = async (fileInfo) => {
+    try {
+      let url = fileInfo.url;
+      if (!url) { setPreviewData(fileInfo); setIsPreviewOpen(true); return; }
+
+      if (url.startsWith('blob:')) {
+        // Ya es un blob local — usar directo
+      } else if (url.startsWith('/uploads/') || url.startsWith('/api/uploads/') || (!url.startsWith('http') && !url.startsWith('blob:'))) {
+        // Ruta cruda de BD — obtener blob con JWT
+        url = await fetchFileBlob(url);
+      } else if (url.startsWith('http')) {
+        // URL absoluta del API (buildFileUrl) — necesita JWT para el static protegido
+        url = await fetchFileBlob(url);
+      }
+      setPreviewData({ ...fileInfo, url });
+      setIsPreviewOpen(true);
+    } catch (err) {
+      alert('No se pudo cargar la vista previa: ' + err.message);
+    }
   };
 
   /* ── Fetch según pestaña ── */

@@ -192,20 +192,64 @@ function templateTitularUrgente(nombreTitular, enlaceCancelacion) {
   `);
 }
 
-function templateAccesoContactoCorreo(nombreContacto, nombreTitular) {
+function templateAccesoContactoCorreo(nombreContacto, nombreTitular, documentos = []) {
+  // Renderizar cada documento con sus campos específicos y archivos
+  function renderCampos(campos = {}) {
+    const entradas = Object.entries(campos).filter(([, v]) => v);
+    if (entradas.length === 0) return '';
+    return `<table style="width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:12px">
+      ${entradas.map(([k, v]) => {
+        const label = k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        const valor = v instanceof Date ? new Date(v).toLocaleDateString('es-MX') : v;
+        return `<tr>
+          <td style="padding:3px 8px 3px 0;color:#6b7280;white-space:nowrap;vertical-align:top">${label}</td>
+          <td style="padding:3px 0;color:#1e293b">${valor}</td>
+        </tr>`;
+      }).join('')}
+    </table>`;
+  }
+
+  function renderArchivos(archivos = []) {
+    if (archivos.length === 0) return '';
+    return `<p style="margin:6px 0 2px;font-size:12px;color:#6b7280">Archivos adjuntos:</p>
+      <ul style="margin:0;padding-left:16px;font-size:12px;color:#374151">
+        ${archivos.map(a => {
+          const nombre = a.nombre || a.nombre_archivo || a;
+          const url    = a.url || null;
+          return url
+            ? `<li><a href="${url}" style="color:#3b82f6;text-decoration:underline">${nombre}</a></li>`
+            : `<li>${nombre}</li>`;
+        }).join('')}
+      </ul>`;
+  }
+
+  const listaHtml = documentos.length > 0
+    ? documentos.map(doc => `
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 18px;margin:12px 0">
+          <p style="margin:0 0 4px;font-size:13px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.04em">
+            ${doc.categoria || 'Documento'}
+          </p>
+          <p style="margin:0 0 8px;font-size:15px;color:#0f172a;font-weight:700">${doc.titulo}</p>
+          ${renderCampos(doc.campos)}
+          ${renderArchivos(doc.archivos)}
+        </div>`
+      ).join('')
+    : `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 20px;margin:20px 0">
+        <p style="margin:0;color:#64748b;font-size:13px">No se encontraron documentos asignados en este momento.</p>
+      </div>`;
+
   return layout(`
-    <h2 style="color:#0f172a;margin-top:0">Has recibido un legado digital</h2>
+    <h2 style="color:#0f172a;margin-top:0">Has recibido información de un legado digital</h2>
     <p>Hola <strong>${nombreContacto}</strong>,</p>
     <p>
       <strong>${nombreTitular}</strong> te designó como destinatario de su legado digital en SecureLegacy.
-      A continuación encontrarás la información y documentación que fue asignada para ti.
+      A continuación encontrarás la información asignada para ti.
     </p>
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 20px;margin:20px 0">
-      <p style="margin:0;color:#1e293b;font-size:14px">
-        Tu nivel de acceso es <strong>solo correo</strong> — la información se te entrega directamente
-        en este mensaje, sin necesidad de crear una cuenta en la plataforma.
-      </p>
-    </div>
+    <p style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:10px 14px;color:#166534;font-size:13px;margin-bottom:8px">
+      Tu nivel de acceso es <strong>solo correo</strong> — la información se te entrega en este mensaje,
+      sin necesidad de crear una cuenta en la plataforma.
+    </p>
+    ${listaHtml}
     <p style="color:#475569;font-size:14px">
       Este mensaje fue enviado automáticamente de acuerdo con las instrucciones del titular.
       Si tienes dudas, contacta al administrador de SecureLegacy.
@@ -230,13 +274,35 @@ function templateAccesoContactoApp(nombreContacto, nombreTitular, enlaceAcceso, 
         <strong>Nivel de acceso:</strong> ${descripcionPermiso}
       </p>
       <p style="margin:0;color:#64748b;font-size:13px">
-        Para acceder necesitarás ingresar tu CURP como verificación de identidad.
+        Para acceder necesitarás ingresar tu CURP o RFC como verificación de identidad.
         El enlace es válido durante 30 días. Cada sesión dura 8 horas.
       </p>
     </div>
     ${boton('Acceder al legado', enlaceAcceso)}
     <p style="color:#9ca3af;font-size:12px;margin-top:16px">
       Este enlace es personal e intransferible. No lo compartas con nadie.
+    </p>
+  `);
+}
+
+function templateRecuerdosCorreo(nombreContacto, nombreTitular, recuerdos = []) {
+  const listaHtml = recuerdos.map(r => `
+    <div style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:8px;padding:16px 18px;margin:12px 0">
+      <p style="margin:0 0 10px;font-size:15px;color:#0f172a;font-weight:700">${r.titulo}</p>
+      <p style="margin:0;font-size:14px;color:#374151;line-height:1.7;white-space:pre-wrap">${r.mensaje || 'Sin contenido.'}</p>
+    </div>`
+  ).join('');
+
+  return layout(`
+    <h2 style="color:#0f172a;margin-top:0">Tienes un mensaje personal</h2>
+    <p>Hola <strong>${nombreContacto}</strong>,</p>
+    <p>
+      <strong>${nombreTitular}</strong> te dejó los siguientes mensajes personales como parte de su legado digital.
+    </p>
+    ${listaHtml}
+    <p style="color:#475569;font-size:14px">
+      Este mensaje fue enviado automáticamente de acuerdo con las instrucciones del titular.
+      Si tienes dudas, contacta al administrador de SecureLegacy.
     </p>
   `);
 }

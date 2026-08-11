@@ -395,7 +395,5 @@ npm install
 | Docker Compose + Dockerfile | Media |
 | Panel superadmin central (proyecto independiente) | Media |
 | Manual de despliegue para cliente | Baja |
-| Refresh tokens (JWT de larga duración) | Media |
 | Log de auditoría completo por acción | Baja |
-| Integración SMS para ventana cancelación titular | Media |
 | Despliegue en producción con HTTPS | Depende del hosting |

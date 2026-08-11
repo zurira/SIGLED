@@ -1,7 +1,3 @@
-// ============================================================
-// GuardianPage — Panel de votación del Guardián del Legado
-// 8.4 — Confirmar o rechazar el Evento de Liberación
-// ============================================================
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import {
@@ -120,7 +116,7 @@ const GuardianPage = () => {
     );
   }
 
-  const esDiscrepancia = info?.resultado_ocr === 'DISCREPANCIA';
+  const esDiscrepancia = info?.hay_discrepancia === true;
 
   return (
     <div className="grd-layout">
